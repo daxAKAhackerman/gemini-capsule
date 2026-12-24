@@ -16,7 +16,12 @@ def gemsub():
             title="Creating a Testing Tor Network From Scratch",
             link="gemlog/2024_10_05_creating_a_testing_tor_network_from_scratch.gmi",
             updated=datetime.strptime("2024-10-05", "%Y-%m-%d"),
-        )
+        ),
+        GemsubEntry(
+            title="Using Tor Unlisted Exit Relays",
+            link="gemlog/2024_10_12_using_tor_unlisted_relays.gmi",
+            updated=datetime.strptime("2024-10-12", "%Y-%m-%d"),
+        ),
     ]
 
     return SuccessResponse(

@@ -1,0 +1,274 @@
+# Using Tor Unlisted Relays
+
+> This article has been ported to Gemini from my original article on Medium. Link is in the link section at the bottom of this page.
+
+If you are a bit familiar with the Tor network (The Onion Router), you might be already aware of bridges. These special types of relays are run by volunteers just like all other nodes, but they differ in a very special way. These guard (entry) relays are not publicly listed. This acts as an anti-censorship technique, making it harder for entities to block traffic going to the Tor network.
+
+There are multiple ways to get bridge addresses: from the Tor website, by emailing bridges@torproject.org, by requesting it in the Tor browser or by messaging @GetBridgesBot on Telegram. They can then easily be added using the "Add new bridges" menu in the Tor browser.
+
+But what about unlisted exit relays? Since Tor exit relay addresses are very often blocked by various services (like streaming services and search engines), wouldn't it be sometimes practical to build a Tor circuit that exits from an IP address that is not publicly associated with the network? That's what we are going to explore in this article!
+
+> Disclaimer: this is intended for research purposes only; doing this on the real Tor network can seriously hinder your anonymity.
+
+## Trying it out in a testing network
+
+First of all, we are going to be testing this in a testing Tor network before trying it in the real world. We'll be using testing-tor-network, a tool that I presented in my last article. Let's setup a network.
+
+```bash
+python cli/main.py container add-da --count 3
+python cli/main.py container add-relay --count 5
+python cli/main.py container add-exit --count 3
+```
+
+Now we will add our special exit relay, with the `PublishServerDescriptor 0` directive added to its `torrc`.
+
+```bash
+# Edit the base torrc file of exit relays
+echo "PublishServerDescriptor 0" >> docker/torrc.exit
+
+# Rebuild the image
+make
+
+# Add an exit relay
+python cli/main.py container add-exit
+```
+
+You will notice that our relay will never get its flags. That's normal since we told it not to publish its server descriptors to the directory authorities. Our client, however, will indeed need those descriptors if it wants to build circuits using our exit relay, so we'll manually dump them.
+
+```bash
+# Spawn a shell in our exit container
+docker exec -it testing-tor-exit-00000000 bash
+
+# We won't be using Nyx for this as it makes it kind of hard to copy the descriptors
+
+# Get the control cookie value
+xxd -ps -c32 /var/lib/tor/.tor/control_auth_cookie
+
+# Authenticate to the control port
+telnet localhost 9051
+authenticate <cookie_value>
+
+# Get our descriptor
+getinfo status/fresh-relay-descs
+
+# Copy everything from the line that starts with "router" up to the line that only contains a single "." (it has to be included)
+# Paste it in a notepad or something so we can modify it
+# You want to remove all lines from the one that starts with "extra-info" (not "extra-info-digest") up to the line with the "." (but keep that last "." line)
+# For some reason, the extra-info line and the ones after that make the descriptor unparsable. 
+
+# Exit the telnet connection
+quit
+```
+
+The next step will be to add those descriptors to our client manually. First, let's modify our `torrc.client` file a bit. Add these lines.
+
+```
+# By default, nodes fetch microdescriptors instead of descriptors
+# This reduces the network load when fetching the consensus
+# However, since our exit relay is not in the consensus, we'll need to give all the information we have on it and microdescriptors won't be sufficient
+# Because of this, let's switch back to regular descriptors
+UseMicrodescriptors 0
+
+# Disable the auto-creation of circuits so that we can build our circuit manually instead
+__DisablePredictedCircuits 1
+
+# Allow a circuit to stay "dirty" (used) for more than the default 10 minutes before tearing it down
+MaxCircuitDirtiness 999999
+
+# By default, tor will check if it needs to build new circuits every 30 seconds
+# Let's bump that too
+NewCircuitPeriod 999999
+```
+
+Let's build the image, spawn a client and add our descriptors.
+
+```bash
+make
+python cli/main.py container add-client --port 9050
+docker exec -it testing-tor-client-00000000 bash
+xxd -ps -c32 /var/lib/tor/.tor/control_auth_cookie
+telnet localhost 9051
+authenticate <cookie_value>
+
+# To add the descriptor, use the multi-line command POSTDESCRIPTOR, press enter and paste the descriptor (including the "." line)
++POSTDESCRIPTOR purpose=general cache=yes
+<DESCRIPTOR>
+```
+
+Do this and you will be met by the response `251 Skipping router descriptor: not in consensus.`. Well, that was disappointing. Turns out, the tor binary has a check that will prevent us from adding random descriptors to the consensus. Good thing the project is open source! Let's download the source code and see what's up.
+
+```bash
+# Download the source
+wget https://dist.torproject.org/tor-0.4.8.12.tar.gz
+
+# Extract it
+tar zxvf tor-0.4.8.12.tar.gz
+cd tor-0.4.8.12
+
+# Find where the check is
+grep -r "Skipping router descriptor: not in consensus" .
+```
+
+The previous command should indicate that we have a match in the `./src/feature/nodelist/routerlist.c` file. Specifically here, on line 1688.
+
+```c
+  if (router->purpose == ROUTER_PURPOSE_GENERAL &&
+      consensus && !in_consensus && !authdir) {
+    /* If it's a general router not listed in the consensus, then don't
+     * consider replacing the latest router with it. */
+    if (!from_cache && should_cache_old_descriptors())
+      signed_desc_append_to_journal(&router->cache_info,
+                                    &routerlist->desc_store);
+    routerlist_insert_old(routerlist, router);
+    *msg = "Skipping router descriptor: not in consensus.";
+    return ROUTER_NOT_IN_CONSENSUS;
+  }
+```
+
+Let's go snip snip and remove the whole `if` block. Then, let's recompile the tor binary and add it to our base tor image.
+
+```bash
+# Configure the project (note that you might have to install a few packages to be able to do it, just let the error messages guide you)
+./configure
+
+# Build it
+make
+
+# Go back to the testing-tor-network folder
+cd /opt/testing-tor-network
+
+# Move the new tor binary here
+cp /tmp/tor/tor-0.4.8.12/src/app/tor docker
+
+# Edit the base image
+echo "COPY tor /usr/bin/tor" >> docker/Dockerfile
+make
+```
+
+Now let's try this again, shall we?
+
+```bash
+# Get rid of the previous client
+python cli/main.py container delete testing-tor-client-00000000
+
+# Add a new client and add the descriptor
+python cli/main.py container add-client --port 9050
+docker exec -it testing-tor-client-00000000 bash
+xxd -ps -c32 /var/lib/tor/.tor/control_auth_cookie
+telnet localhost 9051
+authenticate <cookie_value>
++POSTDESCRIPTOR purpose=general cache=yes
+<DESCRIPTOR>
+```
+
+If all went according to plan, you should be met with a sweet `250 OK`. All we need now is to build our circuit and use it. We'll be using Nyx this time to execute the commands.
+
+```bash
+# Exit the telnet shell
+quit
+
+# Start Nyx
+nyx
+
+# Using the arrow keys, navigate to the "Interpreter" view, and press Enter to activate the CLI
+
+# Use the EXTENDCIRCUIT command to create a new circuit
+# The first argument is the circuit number
+# Use 0 to create a new circuit
+# The second argument is a comma delimited list of relays
+# You can pick any relays for the first two, but remember to use your unlisted exit node for the third
+EXTENDCIRCUIT 0 relay00000001,relay00000002,exit00000004
+
+# You can confirm that your circuit was successfully created in the "Connection" view
+```
+
+And that's it! All you have to do now is to send traffic through your client port and it will be routed through the only circuit available: the one that contains your unlisted exit node!
+
+## The real thing
+
+Now the question is: does it actually work in the real Tor network? Let's find out! We'll be using an Amazon EC2 instance to act as our unlisted exit node, but, of course, you can use whatever you want. We will install tor, create a `torrc`, start tor and dump the descriptors.
+
+```bash
+apt-get install apt-transport-https
+echo "deb [signed-by=/usr/share/keyrings/deb.torproject.org-keyring.gpg] https://deb.torproject.org/torproject.org trixie main" > /etc/apt/sources.list.d/tor.list
+echo "deb-src [signed-by=/usr/share/keyrings/deb.torproject.org-keyring.gpg] https://deb.torproject.org/torproject.org trixie main" >> /etc/apt/sources.list.d/tor.list
+wget -qO- https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89.asc | gpg --dearmor | tee /usr/share/keyrings/deb.torproject.org-keyring.gpg >/dev/null
+apt update
+apt install tor deb.torproject.org-keyring
+rm /etc/tor/torrc
+vi /etc/tor/torrc
+```
+
+```
+AssumeReachable 1
+AddressDisableIPv6 1
+ControlPort 9051
+CookieAuthentication 1
+SocksPort 0
+ORPort 9001 IPv4Only
+ExitRelay 1
+PublishServerDescriptor 0
+Nickname mysecretexit
+Address <your_public_ip>
+ContactInfo mysecretexit <mysecretexit AT localhost>
+```
+
+```bash
+systemctl restart tor@default.service
+xxd -ps -c32 /run/tor/control.authcookie
+telnet localhost 9051
+authenticate <cookie_value>
+getinfo status/fresh-relay-descs
+quit
+
+# We'll check our IP to validate later if it matches what we get when using our circuit
+curl https://ip.me
+```
+
+Now we will create a `torrc` for our client and use it with our modified `tor` binary.
+
+```
+ControlPort 9051
+CookieAuthentication 1
+UseMicrodescriptors 0
+__DisablePredictedCircuits 1
+MaxCircuitDirtiness 999999
+NewCircuitPeriod 999999
+```
+
+```bash
+# Start the tor process
+./tor -f /tmp/torrc
+
+# Add the descriptor
+xxd -ps -c32 ~/.tor/control_auth_cookie
+telnet localhost 9051
+authenticate <cookie_value>
++POSTDESCRIPTOR purpose=general cache=yes
+<DESCRIPTOR>
+
+# You can choose any relays for your first 2 hops
+# You can see the list of available relays here https://metrics.torproject.org/rs.html
+EXTENDCIRCUIT 0 editedtheconfig,vitriolrelay,mysecretexit
+
+# Validate that the circuit is there
+nyx
+
+# Try your circuit
+curl -x socks5h://localhost:9050 https://ip.me
+
+# If the IP it returns is the same as your exit node (and it should), then it worked! 
+```
+
+## Conclusion
+
+In this article, we created an unlisted exit relay in a testing tor network and manually created a circuit using this node. We then validated that what we did in our lab works in the real world by confirming that our public IP address was indeed the one of our exit relay when our requests were proxied through the Tor network. While this is definitely not good for your anonymity (we prevented circuits from being destroyed and are using a single circuit for all connections), it shows how relatively easily it is to step out of the beaten path and control how your requests are routed through the Tor network. In this specific case, it helped us circumvent IP restrictions that some online services use to block the Tor network. Who knows, maybe "exit bridges" will actually become a thing some day!
+
+> That's all folks, stay safe out there, and hack the planet!
+
+## Links
+
+=> https://medium.com/@dax_dev/using-tor-unlisted-exit-relays-af7e79477d31 Original article on Medium
+=> https://github.com/daxAKAhackerman/testing-tor-network Testing Tor network
+=> gemlog/2024_10_05_creating_a_testing_tor_network_from_scratch.gmi My last article (Creating a Testing Tor Network From Scratch)
+=> https://gitlab.com/torproject/tor tor source code
