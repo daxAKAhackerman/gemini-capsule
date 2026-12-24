@@ -47,7 +47,9 @@ def chat(
             else f"👤Change username (currently: {user.name})",
         )
 
-        body.add_heading(level=HeadingLevel.SUB_HEADING, text="Chat log")
+        body.add_heading(level=HeadingLevel.SUB_HEADING, text="Chat log").add_text(
+            text="Don't be shy! Even if nobody is in the chat room at this very moment, somebody will eventually stumble upon your message and reply!"
+        )
 
         if user.name is not None:
             body.add_link(url="chat/send", label="✉️Send message")
@@ -58,7 +60,7 @@ def chat(
         formatted_logs: list[str] = []
         for log in logs:
             formatted_logs.append(
-                f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}] <{log.sent_by}> {log.log}"
+                f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{log.sent_by}> {log.log}"
             )
         body.add_pre_formatted_text(
             text="\r\n".join(formatted_logs) or "Nothing to see yet!",

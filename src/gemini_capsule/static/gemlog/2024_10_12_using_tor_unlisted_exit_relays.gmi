@@ -270,5 +270,5 @@ In this article, we created an unlisted exit relay in a testing tor network and 
 
 => https://medium.com/@dax_dev/using-tor-unlisted-exit-relays-af7e79477d31 Original article on Medium
 => https://github.com/daxAKAhackerman/testing-tor-network Testing Tor network
-=> gemlog/2024_10_05_creating_a_testing_tor_network_from_scratch.gmi My last article (Creating a Testing Tor Network From Scratch)
+=> gemlog/2024_10_05_creating_a_testing_tor_network_from_scratch.gmi Creating a Testing Tor Network From Scratch
 => https://gitlab.com/torproject/tor tor source code
