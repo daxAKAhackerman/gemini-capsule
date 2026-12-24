@@ -21,8 +21,8 @@ def gemsub():
 
     return SuccessResponse(
         body=Gemsub(
-            title="Dax's little corner of the Internet",
-            subtitle="I am a developper that appreciates human-written code. On Geminispace, I am the creator of Serpens.",
+            title="Dax's Little Corner of the Internet",
+            subtitle="I am a developer that appreciates human-written code. On Geminispace, I am the creator of Serpens.",
             entries=entries,
         ),
         mimetype=ENGLISH_GEMINI_MIMETYPE,
