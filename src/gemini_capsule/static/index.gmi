@@ -1,0 +1,33 @@
+# Dax's little corner of the Internet
+
+Hey geminaut! I'm glad you found your way all the way out here. 
+
+Here, I share you you the stuff I like, the stuff I build, and the stuff I do. But reading is only the beginning! As an ongoin project of mine, I'd like to make this space more interesting by creating applications that push on the limitations that make Gemini great. 
+
+Have a look around, and enjoy your stay!
+
+## My Gemini related projects
+
+=> https://github.com/daxAKAhackerman/gemini-serpens Gemini Serpens - A Python framework to create dynamic Gemini applications, inspired by FastAPI.
+=> https://github.com/daxAKAhackerman This very capsule!
+
+## Things to do out here
+
+=> gemlog Read about a bunch of things
+=> chat Chat with other geminauts that are hanging out here
+
+## $ whoami
+
+Just so you know what to expect in my gemlog, here is a little bit about me. 
+
+* I am a developper currently working in the Cloud DevOps business. I've been programming since i was around 12 and I am a firm believer that coding is a craft as is writing, drawing, or playing music. In my personal projects, I am actively avoiding the usage of AI, focusing on the journey instead of the destination.
+* I'm into self hosting, privacy focused software and anonymity networks. But I'm guessing that's the majority of people out here.
+* Before working a development job, I was a pentester. I've been swimming around the cybersecurity world for over ten years, especially in a canadian community called Hackfest, in which I am the team lead of the CTF competition and a member of the NPO commity.
+* Before I was even in the IT world, I was a locksmith. This turned out to be more related to my current spot in the cybersecurity world than I expected. 
+* I play music as much as I can. I started playing piano when I was eight years old and never stopped since. I also play around a few other instruments like drums, guitar, ukulele, harmonica, or simply singing!
+* I am a fan of sci-fi, especially the space opera genre. While my loyalty lies with Star Trek, I'm also into Star Wars, Battle Star Glactica, Stargate, Lost in Space, Space: 1999, Firefly, Killjoys, Dark Matter, The Orville, Cowboy Bebop... Well you get the idea.
+* I'm into 80's japanese cars, owning a 1988 Toyota MR2. I'm my own mechanic when it comes to the ol' girl. 
+* I've recently taken an interest in written stenography. I've learned Orthic before moving on to Gregg Aniversary Edition, and finally settled on Gregg Notehand.
+* I'm facinated by liminal photography and analog horror.
+
+> To everything that might have been... to everything that might yet be.

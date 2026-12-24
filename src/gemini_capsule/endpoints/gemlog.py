@@ -1,0 +1,32 @@
+from datetime import datetime
+
+from gemini_serpens import Router
+from gemini_serpens.gemsub import Gemsub, GemsubEntry
+from gemini_serpens.response import SuccessResponse
+
+from gemini_capsule.utils import ENGLISH_GEMINI_MIMETYPE
+
+gemlog_router = Router()
+
+
+@gemlog_router.add("")
+def gemsub():
+    entries = [
+        GemsubEntry(
+            title="Creating a Testing Tor Network From Scratch",
+            link="gemlog/2024_10_05_creating_a_testing_tor_network_from_scratch.gmi",
+            updated=datetime.strptime("2024-10-05", "%Y-%m-%d"),
+        )
+    ]
+
+    return SuccessResponse(
+        body=Gemsub(
+            title="Dax's little corner of the Internet",
+            subtitle="I am a developper that appreciates human-written code. On Geminispace, I am the creator of Serpens.",
+            entries=entries,
+        ),
+        mimetype=ENGLISH_GEMINI_MIMETYPE,
+    )
+
+
+gemlog_router.add_static("", "src/gemini_capsule/static/gemlog")
