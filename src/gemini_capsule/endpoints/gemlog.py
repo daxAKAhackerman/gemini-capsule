@@ -19,8 +19,13 @@ def gemsub():
         ),
         GemsubEntry(
             title="Using Tor Unlisted Exit Relays",
-            link="gemlog/2024_10_12_using_tor_unlisted_relays.gmi",
+            link="gemlog/2024_10_12_using_tor_unlisted_exit_relays.gmi",
             updated=datetime.strptime("2024-10-12", "%Y-%m-%d"),
+        ),
+        GemsubEntry(
+            title="Hacking Tor Exit Policies",
+            link="gemlog/2024_10_19_hacking_tor_exit_policies.gmi",
+            updated=datetime.strptime("2024-10-19", "%Y-%m-%d"),
         ),
     ]
 

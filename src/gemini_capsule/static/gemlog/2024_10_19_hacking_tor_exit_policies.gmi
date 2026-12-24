@@ -1,0 +1,200 @@
+# Hacking Tor Exit Policies
+
+> This article has been ported to Gemini from my original article on Medium. Link is in the link section at the bottom of this page.
+
+A Tor circuit consists of three relays: a guard (entry) node, a middle node and an exit node. Guards and middles are very similar, in the sense that they both have the same configuration. Guards are basically middle relays that have sufficient bandwidth, uptime and age.
+
+Exit relays, however, differ by having an `ExitRelay 1` statement in their configuration, allowing traffic to exit the Tor network through them. This comes with certain implications, since it's their IP addresses that show up when users are accessing resources through the network. By default, exit relays only allow specific traffic to go through, defined by an `ExitPolicy`. Here is the default exit policy (the element before the colon represents IP addresses, and after, the port).
+
+```
+reject *:25
+reject *:119
+reject *:135-139
+reject *:445
+reject *:563
+reject *:1214
+reject *:4661-4666
+reject *:6346-6429
+reject *:6699
+reject *:6881-6999
+accept *:*
+```
+
+In addition to these rules, private addresses are blocked, as well as the primary IPv4 and IPv6 addresses associated with the relay. This can, of course, be modified by the relay operator to allow or block anything he wants. In this article, we will try to find out how difficult it is to "accidentally" expose our private subnet to the Tor network by misconfiguring the exit relay. Our goal will be to access a web page running on localhost on an exit relay.
+
+> This article builds on my two previous articles that explain how to build a testing Tor network and how to setup an unlisted exit relay. I'll be skipping over the details of what is covered in there.
+
+## Creating a lab accident
+
+First of all, we'll be testing this in an isolated environment using the testing-tor-network repository. Let's spawn the network.
+
+```bash
+python cli/main.py container add-da --count=3
+python cli/main.py container add-relay --count=5
+python cli/main.py container add-exit --count=3
+```
+
+Then let's modify the `torrc.client` like we did in the last article to prevent circuits from building automatically, so we can control which exit node to use.
+
+```
+__DisablePredictedCircuits 1
+MaxCircuitDirtiness 999999
+NewCircuitPeriod 999999
+```
+
+```bash
+make
+python cli/main.py container add-client --port 9050
+```
+
+Now we'll choose one of the exits and spin up a web server on it.
+
+```bash
+docker exec -it testing-tor-exit-00000000 bash
+cd
+mkdir webroot
+cd webroot
+echo "<h1>test</h1>" > index.html
+python3 -m http.server 8080
+```
+
+We'll connect to our client using Nyx and create a circuit that uses this exit node.
+
+```bash
+docker exec -it testing-tor-client-00000000 bash
+nyx
+
+# Navigate to the Interpreter view and press Enter
+EXTENDCIRCUIT 0 relay00000000,relay00000001,exit00000000
+```
+
+Finally, let's see what happens when we try to reach the web server through the Tor network.
+
+```bash
+curl -x socks5h://localhost:9050 localhost:8080
+```
+
+... and it worked? Well, yes but no. Every node of our testing network has the `TestingTorNetwork 1` directive in their `torrc`, which sets `ExitPolicyRejectPrivate 0` by default, thus explaining why it worked. I guess we'll just have to test it in the real Tor network!
+
+## Creating a real world accident
+
+For this part, we will continue where we left off in my last article about setting up an unlisted exit relay, since I'd rather not have random Tor users just leaking inside my private subnet. If you follow the article, what you'll end up with is an exit relay that is not publicly listed (we'll be using an Amazon EC2 instance for this), as well as a modified Tor binary to use as our client. This client will then have a single circuit that uses this exit.
+
+Alright, now that this is out of the way, let's continue with our experiment. If we try to run our web server again and try to curl it with our client, we'll just get `curl: (97) Can't complete SOCKS5 connection to localhost. (1)`. This was to be expected since now that we are no longer in a testing network, we do not allow connections to private IP addresses. Let's turn this protection off on our relay and see what happens. Add the new `ExitPolicyRejectPrivate 0` and `ExitPolicy accept *:*` directives to our exit `torrc` and restart tor using `systemctl restart tor@default.service`. Now let's curl again and... same result?
+
+To know what's going on we'll need to get a bit more logs. The Tor control protocol comes with this neat thing called events. It allows us to tell Tor what we want it to log. Using Nyx, it is very easy to set this up. Simply go to the Graph / Log view, and press "E". 
+
+We'll want to toggle the `STREAM` events, select [Ok] and press Enter. Now try your curl command again and you should see something like 5 `FAILED 0 localhost:8080 REASON=PRIVATE_ADDR CLIENT_PROTOCOL=SOCKS5 NYM_EPOCH=0 SESSION_GROUP=-4...`. Time to have a look at the Tor source code again! If we search for `PRIVATE_ADDR`, we should have a few matches. The one that we're interested about is in `src/core/or/connection_edge.c`.
+
+```c
+if (options->ClientRejectInternalAddresses &&
+    !conn->use_begindir && !conn->chosen_exit_name && !circ) {
+  /* If we reach this point then we don't want to allow internal
+   * addresses.  Check if we got one. */
+  tor_addr_t addr;
+  if (tor_addr_hostname_is_local(socks->address) ||
+      (tor_addr_parse(&addr, socks->address) >= 0 &&
+       tor_addr_is_internal(&addr, 0))) {
+    /* If this is an explicit private address with no chosen exit node,
+     * then we really don't want to try to connect to it.  That's
+     * probably an error. */
+    if (conn->is_transparent_ap) {
+#define WARN_INTRVL_LOOP 300
+      static ratelim_t loop_warn_limit = RATELIM_INIT(WARN_INTRVL_LOOP);
+      char *m;
+      if ((m = rate_limit_log(&loop_warn_limit, approx_time()))) {
+        log_warn(LD_NET,
+                 "Rejecting request for anonymous connection to private "
+                 "address %s on a TransPort or NATDPort.  Possible loop "
+                 "in your NAT rules?%s", safe_str_client(socks->address),
+                 m);
+        tor_free(m);
+      }
+    } else {
+#define WARN_INTRVL_PRIV 300
+      static ratelim_t priv_warn_limit = RATELIM_INIT(WARN_INTRVL_PRIV);
+      char *m;
+      if ((m = rate_limit_log(&priv_warn_limit, approx_time()))) {
+        log_warn(LD_NET,
+                 "Rejecting SOCKS request for anonymous connection to "
+                 "private address %s.%s",
+                 safe_str_client(socks->address),m);
+        tor_free(m);
+      }
+    }
+    connection_mark_unattached_ap(conn, END_STREAM_REASON_PRIVATE_ADDR);
+    return -1;
+  }
+} /* end "if we should check for internal addresses" */
+```
+
+Interesting! Seems like we should add the `ClientRejectInternalAddresses 0` directive to our client `torrc`. Changing that and repeating the same process should now show a different event: `6 FAILED 1 localhost:8080 REASON=TORPROTOCOL...`. Let's search for that in the source code and... Oh wow that is a lot of matches. Looking at the matched files, we'll find three interesting blocks of code in `src/core/or/relay.c`.
+
+```c
+if (get_options()->ClientDNSRejectInternalAddresses &&
+    tor_addr_is_internal(&addr, 0)) {
+  log_info(LD_APP,"Address '%s' resolved to internal. Closing,",
+           safe_str(conn->socks_request->address));
+  connection_mark_unattached_ap(conn, END_STREAM_REASON_TORPROTOCOL);
+  return 0;
+}
+
+...
+
+if (orig_len && smartlist_len(resolved_addresses) == 0) {
+    log_info(LD_APP, "Got a resolved cell with only private addresses; "
+             "dropping it.");
+  connection_ap_handshake_socks_resolved(entry_conn,
+                                         RESOLVED_TYPE_ERROR_TRANSIENT,
+                                         0, NULL, 0, TIME_MAX);
+  connection_mark_unattached_ap(entry_conn,
+                                END_STREAM_REASON_TORPROTOCOL);
+  goto done;
+}
+
+...
+
+if (tor_addr_is_null(&addr) ||
+    (get_options()->ClientDNSRejectInternalAddresses &&
+     tor_addr_is_internal(&addr, 0))) {
+  log_info(LD_APP, "...but it claims the IP address was %s. Closing.",
+           safe_str(fmt_addr(&addr)));
+  connection_edge_end(conn, END_STREAM_REASON_TORPROTOCOL);
+  connection_mark_unattached_ap(entry_conn,
+                                END_STREAM_REASON_TORPROTOCOL);
+  return 0;
+}
+```
+
+All of these blocks are only executed if the `ClientDNSRejectInternalAddresses` directive is `true`. However, if you try to add it to your torrc, your client will fail to start with `Failed to parse/validate config: ClientDNSRejectInternalAddresses used for default network.`. So instead, let's just yeet those code blocks, compile, and try again!
+
+A new error appears: `No Tor server allows exit to [scrubbed]:8080`. Interesting, it seems like even if we explicitly allowed the destination in the exit policy of the relay, our client will still try to prevent us from reaching it. Applying the same logic, we find the following code block in `src/core/or/circuituse.c`.
+
+```c
+if (router_exit_policy_all_nodes_reject(addrp,
+                                        conn->socks_request->port,
+                                        need_uptime)) {
+  log_notice(LD_APP,
+             "No Tor server allows exit to %s:%d. Rejecting.",
+             safe_str_client(conn->socks_request->address),
+             conn->socks_request->port);
+  return -1;
+}
+```
+
+Remove it, and finally, after all of this effort, we are met with the result we wanted: our internal web page shows up after running the curl command!
+
+## Conclusion
+
+So to answer the original question `how difficult it is to "accidentally" expose our private subnet to the Tor network by misconfiguring the exit relay`: I'd say pretty difficult. If you effectively achieve this by accident, you're probably due for some shore leave. Not only did it require two separate misconfiguration on the exit relay, but it also required extensive modification of the tor client binary. Now keep in mind that the only real protection here is the configuration of the exit relay. The tor client's security measures are in place to protect the user, not the relay operator.
+
+Hopefully, you learned a little bit more about how exit relays operate, and if you are an exit relay operator, made you feel a little safer (and also thank you for helping the network, doing God's work here).
+
+> That's all folks, stay safe out there, and hack the planet!
+
+## Links
+
+=> https://medium.com/@dax_dev/hacking-tor-exit-policies-2b50310a0594 Original article on Medium
+=> gemlog/2024_10_05_creating_a_testing_tor_network_from_scratch.gmi Creating a Testing Tor Network From Scratch
+=> gemlog/2024_10_12_using_tor_unlisted_exit_relays.gmi Using Tor Unlisted Exit Relays
+=> https://github.com/daxAKAhackerman/testing-tor-network Testing Tor network
