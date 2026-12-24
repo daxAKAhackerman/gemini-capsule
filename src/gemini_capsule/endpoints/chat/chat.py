@@ -28,7 +28,6 @@ def chat(
 ):
     body = Gemtext()
 
-    # Header
     body.add_heading(level=HeadingLevel.HEADING, text="Chat room").add_text(
         text="I created this little application to showcase to sort of stuff you can do with Serpens in a few lines of code. There is a link on the home page to the source code of this capsule if you want to have a look!"
     )
