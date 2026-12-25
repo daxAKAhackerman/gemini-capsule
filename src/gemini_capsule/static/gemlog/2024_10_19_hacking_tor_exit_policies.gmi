@@ -1,6 +1,6 @@
 # Hacking Tor Exit Policies
 
-> This article has been ported to Gemini from my original article on Medium. Link is in the link section at the bottom of this page.
+> This article has been ported to Gemini from my original article on Medium. Link is in the links section at the bottom of this page.
 
 A Tor circuit consists of three relays: a guard (entry) node, a middle node and an exit node. Guards and middles are very similar, in the sense that they both have the same configuration. Guards are basically middle relays that have sufficient bandwidth, uptime and age.
 

@@ -1,6 +1,6 @@
 # Using Tor Unlisted Relays
 
-> This article has been ported to Gemini from my original article on Medium. Link is in the link section at the bottom of this page.
+> This article has been ported to Gemini from my original article on Medium. Link is in the links section at the bottom of this page.
 
 If you are a bit familiar with the Tor network (The Onion Router), you might be already aware of bridges. These special types of relays are run by volunteers just like all other nodes, but they differ in a very special way. These guard (entry) relays are not publicly listed. This acts as an anti-censorship technique, making it harder for entities to block traffic going to the Tor network.
 

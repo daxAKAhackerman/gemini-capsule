@@ -1,6 +1,6 @@
 # Creating a Testing Tor Network From Scratch
 
-> This article has been ported to Gemini from my original article on Medium. Link is in the link section at the bottom of this page.
+> This article has been ported to Gemini from my original article on Medium. Link is in the links section at the bottom of this page.
 
 I've recently taken an interest in the Tor network (The Onion Router). Specifically in how it works behind the scenes. I've had multiple ideas of things to try and experiment with, but it would require an isolated network that I entirely controlled. If you try to find information online on creating your own Tor network, you'll find yourself scavenging through Stack Overflow, Tor forums, the Tor specification and the Tor GitLab repository. The goal of this article is to offer a complete, in-depth tutorial-like example on how to set this up, saving you the time to find all of this information yourself. Everything will be explained in detail, leaving no stones unturned, so you'll completely understand the pieces of a Tor network. I will also skip the formalities and assume you know what the Tor network is, since you are trying to build your own.
 

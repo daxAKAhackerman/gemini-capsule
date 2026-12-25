@@ -27,6 +27,11 @@ def gemsub():
             link="gemlog/2024_10_19_hacking_tor_exit_policies.gmi",
             updated=datetime.strptime("2024-10-19", "%Y-%m-%d"),
         ),
+        GemsubEntry(
+            title="Privilege Escalation Using the Tor Control Protocol",
+            link="gemlog/2024_10_26_privilege_escalation_using_the_tor_control_protocol.gmi",
+            updated=datetime.strptime("2024-10-26", "%Y-%m-%d"),
+        ),
     ]
 
     return SuccessResponse(
