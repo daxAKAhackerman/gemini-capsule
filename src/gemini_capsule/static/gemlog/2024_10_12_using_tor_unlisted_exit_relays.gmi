@@ -62,7 +62,7 @@ quit
 
 The next step will be to add those descriptors to our client manually. First, let's modify our `torrc.client` file a bit. Add these lines.
 
-```
+```torrc
 # By default, nodes fetch microdescriptors instead of descriptors
 # This reduces the network load when fetching the consensus
 # However, since our exit relay is not in the consensus, we'll need to give all the information we have on it and microdescriptors won't be sufficient
@@ -199,7 +199,7 @@ rm /etc/tor/torrc
 vi /etc/tor/torrc
 ```
 
-```
+```torrc
 AssumeReachable 1
 AddressDisableIPv6 1
 ControlPort 9051
@@ -227,7 +227,7 @@ curl https://ip.me
 
 Now we will create a `torrc` for our client and use it with our modified `tor` binary.
 
-```
+```torrc
 ControlPort 9051
 CookieAuthentication 1
 UseMicrodescriptors 0

@@ -1,0 +1,159 @@
+# The Trials and Tribulations of Running a Tor Relay
+
+> This article has been ported to Gemini from my original article on Medium. Link is in the links section at the bottom of this page.
+
+The Tor network is one of the best ways to circumvent censorship and to defend online anonymity. It uses several layers of encryption, routes traffic through relays scattered throughout the world making it hard for entities to track you, and is built with several security measures that are all there for one reason: keeping your browsing private.
+
+All of this is somewhat common knowledge. What you might not know is that this network (comprised of over 11000 relays at the time of writing) is run mainly by volunteers that host the nodes which make all of this possible.
+
+I personally have been running a number of relays throughout the years, and have hit myself to many issues, problems and hiccups. The official Tor website has an in-depth guide on how to setup your own relay and explains the general good practices to ensure uptime, stability and security of your node. If you're interested in becoming a volunteer and want to run your own, it should be the first thing you read. When you're done, come back here for a curated list of supplemental information that can save you time, and headaches!
+
+## Things I Wish I Knew About Running Any Type of Relay
+
+### Use a dedicated IP if possible
+
+I'm saying dedicated, not necessarily static. If (like me), you make the mistake of running your relay on the same public IP you are using to surf the web, you might start noticing increasing numbers of CAPTCHAs (sometimes unsolvable), unusable streaming services, or flat out bans from some online platforms. This is because running a relay (except bridges, for a while at least) will put your IP on the public list of known Tor relays. A lot of online services will then associate you with "bad traffic" and stop processing your requests (or make it very hard to send some). You might be able to get a few different IP addresses from your ISP if they use a protocol such as PPPoE, but if not, I would advise running your relay somewhere else.
+
+### unattended-upgrades will restart services
+
+Restarting your Tor service (or any service it depends on) will make you lose your Stable/Guard/HSdir flags. The main reason it would happen in my case was because of unattended-upgrades. Setting it up is a (sensible) recommendation taken directly from Tor's relay setup guide, but it will force your relay to reboot to apply patches. On top of that, it can also force some networking services to reboot, causing your relay to crash or hang. To prevent this, you can add the list of services you don't want rebooting in `/etc/needrestart/needrestart.conf`. For example, adding these lines made my relays much more stable (but be sure to keep an eye on your version using the monitoring solutions discussed later so it doesn't get too outdated):
+
+```needrestart.conf
+qr(^systemd-networkd\.service$) => 0,
+qr(^tor\.service$) => 0,
+qr(^tor@.+$) => 0,
+qr(^tor$) => 0,
+```
+
+### Use Tor instances
+
+The Tor binary comes with a nifty `tor-instance-create` command. This will allow you to run multiple instances of the Tor service on your system, without doing all the heavy lifting yourself. For example, it will create a system user, a separate torrc file, and will allow you to start your instances independently using systemd. I recommend having a single instance per purpose. For example, if you run both a relay and a hidden service, they should be separate instances. Don't forget to disable the default Tor systemd service afterward if you don't use it.
+
+### Monitor your node
+
+The log files should always be the first thing you look at to know if something is wrong. However, more often than not, there are will be no errors or warnings in the logs, and your relay still won't be doing too great. That's where a tool like Nyx comes in handy. It will allow you to see in detail traffic, connections, events, and a lot more. Another tool that I use is Tamagonion, which will be less verbose than Nyx, but is more to the point, telling if something is wrong, what it is and potentially how to fix it. However, this is a shameless plug, since I made the thing. You should also add your relays to Tor-Weather to get emails when your node is down or dips below a bandwidth threshold (with a caveat on bridges, see the bridge section below for details). And if you just need a quick glance at your relay status, you can always find it on relay search!
+
+### Use socket authentication for the control protocol
+
+Nyx and Tamagonion both use the Tor Control Protocol, which allows you to not only read, but also write stats and relay configuration. This makes it very useful, but also potentially dangerous. Unauthorized access to this port could lead to full compromise of your relay, and consequently to the anonymity of your users. At the very least, you should ensure that one of the supported authentication schemes is enabled. Have a read at my previous article "Privilege Escalation Using the Tor Control Protocol" for more details on that. But ideally, the port should simply not be exposed. Fortunately, Tor supports the usage of UNIX sockets, which, in conjunction with cookie authentication for example, will limit access to only system users that can both read and write the socket file and read the cookie file.
+
+### Don't forget to set your node's family
+
+If you are running multiple relays, you should take care of setting your node family accordingly (see links section). This will prevent users from building circuits that use several nodes owned by you, ensuring that you cannot both see incoming and outgoing traffic for a stream.
+
+### Control bandwidth usage
+
+Running a fast relay might require more bandwidth than you think. After running my first fast relay for only a month, I had several terabytes of data that had gone through it. Therefore, you should be sure that you only allow what you can afford to give. RelayBandwidthRate and RelayBandwidthBurst can be used to configure the maximum speed of your relay. These are the ones to set if you only use your node as a relay, but if you are also using it as a client (to use the Tor network yourself), you could instead set BandwidthRate and BandwidthBurst, which apply to both relayed traffic, and yours. Personally, I do not allow burst, and instead set a very generous rate, but you're the master of your own destiny. AccountingMax, AccountingRule and AccountingStart can be used to limit the amount of data you allow in a certain amount of time (for example, a maximum of 1tb per month). In any case, you should have a look at the official relay requirements and take them into account.
+
+### More bandwidth means more CPU load
+
+This one can seem obvious, but I actually had to do a good number of trials and errors before finding stable numbers. At first, I was very generous with my bandwidth settings (the ones described above), until I found out that this was the reason I was getting unexpected crashes. A good way to spare your CPU, but still give away the amount of bandwidth you want is to use the MaxAdvertisedBandwidth directive. This will set the maximum amount of advertised bandwidth, while still technically allowing users to use the full amount. The effect is that it will play a role in how many users Tor will send your way, thus giving your CPU some breathing room. As an example, I allow 512 Mbits of bandwidth, while only advertising 128 Mbits, and my node isn't crashing anymore!
+
+### Use hardware acceleration if possible
+
+If your CPU supports hardware acceleration for cryptographic operations, adding HardwareAccel 1 to your torrc could greatly increase your relay's performance. To know if you do support it, you can check your CPU with cat `/proc/cpuinfo | grep aes` to see if the aes flag is present and `lsmod | grep -i aes` to see if the aesni module is loaded. Then, if you have a recent version of OpenSSL and Tor, you should enable hardware acceleration.
+
+### Harden your configuration with NoExec
+
+A little bit of a niche one, but this configuration will prevent Tor from launching another executable. This cannot be used for bridges since transport plugins will need to do exactly that, but in all other cases, you should enable it. This will prevent a potential privilege escalation, which I discussed in one of my previous articles.
+
+### Disable the SOCKS port if you don't need it
+
+The default torrc file will expose port 9050 on localhost to use the Tor network yourself (and will enable the Tor service by default). If you don't intend to use it, you can set the port value to 0 to disable it.
+
+### If you have a cheap router, expect crashes
+
+The official Tor documentation states:
+
+> A non-exit relay should be able to handle at least 7000 concurrent connections. This can overwhelm consumer-level routers.
+
+This happened to me using a consumer-grade TP-Link router. Every two days or so, the router would crash and reboot under the load of the thousands of connections being constantly established and closed. If you plan to run a relay on your home network, you might have to buy a router that can actually handle it. In my case, the solution was to use the PPPoE passthrough feature on my ISP fibre router to bypass my TP-Link router completely.
+
+### Beware of dynamic public IP addresses
+
+Other nodes will need to know your address to connect to you. Your address is set in your server descriptors that are sent to the directory authorities, which then vote every hour on the state of the network to put in the consensus. If you are running your relay on your home network using a dynamic IP address that can change from time to time, expect one or two hours of relay down time when that happens. There's not much you can do about it, so just know that it is "normal behaviour". That will unfortunately cost you your Stable/Guard/HSDir flags.
+
+### Relays and VPN might not easily mix
+
+This one might only be a "me" problem, but since I spent a good amount of time debugging it, I thought I'd mention it. Using a VPN on the same host that is running your relay can have some unforeseen consequences (I'm looking at you, MTU). This can lead to some very hard to debug network issues, such as some authorities not being able to contact your relay, while other can without issue. I've found that when this happens, Tor is not super verbose about it. Most likely, you will simply see no circuits being made, or very low numbers of connections (10–20). Just know that intermittent issues are rarely related to the Tor service itself, and most likely related to your network in some way.
+
+## Things I Wish I Knew About Running an Entry or Guard Relay
+
+### Check the authority votes to know how to get your flags
+
+Want to know exactly how much time it takes to get the Stable flag? Or how much bandwidth is needed for the Fast flag? Check the Flag Threshold section on the consensus health page. Each directory authority will report the values it sets to decide if it gives you a flag or not. If the majority of authorities gives you a flag, then it gets in the consensus. WFU means weighted fractional uptime, MTBF means mean time between failures and TK is weighted time known.
+
+## Things I Wish I Knew About Running a Middle-Only Relay
+
+### It is possible (but undesirable) to never become a guard
+
+When you get the Guard flag, people can start using your relay as an entry point to the Tor network. This means that, as the relay operator, you know who is initiating connection to Tor, but you don't know where they are going. You get this flag by running your relay for long enough, having enough bandwidth and sufficient uptime (for more details, check the previous section). While fast guard relays are some of the most needed types of nodes, there could be reasons why you wouldn't want to host one. This could be legal reasons, bandwidth limitations, or simply wanting to experiment a bit with running a relay before committing to be an entry node. If this is your case, the simplest way to do this is to keep your advertised bandwidth below the flag threshold set in the authority votes (once again, for more details, check the previous section).
+
+## Things I Wish I Knew About Running a Bridge Relay
+
+### Running on widely used port can increase the usefulness of your bridge
+
+Remember that the primary usage of bridges is to circumvent censorship. Most likely, common ORPorts such as 9001 will not be allowed to go through restrictive firewalls. For this reason, you should be running your ORPort and OBSF4 listener on common ports, such as 443 and 80. This is already mentioned in the official bridge setup guide, but I thought I'd double down on it here.
+
+### Bridges and families do not mix
+
+So this is somewhat less true now, but still worth explaining. Originally, setting up relay families would require you to add the fingerprint of other family members using the MyFamily directive in your torrc. The Tor man page explicitly says that this should not be used for bridges. The reason is simple: family members are disclosed publicly. If your non-bridge relay lists your bridge as family member, somebody could use the leaked fingerprint to lookup the bridge IP from the bridge authority, making you bridge way less useful. The reason why this is not really the case anymore is that MyFamily is being replaced with the Happy Families protocol. This replaces the need to list other relay fingerprints by a certificate instead, allowing authorities to group relays based on this certificate value. However, it seems that, as of time of writing, bridges do not advertise family certificates anyway.
+
+### Do not pay too much attention to stats in relay search
+
+I've noticed my bridge relay going down on relay search very often, especially within the first few weeks of setting it up. This was super annoying, since I had configured email alerts on Tor-Weather. More often than not, these were false positives and the relay would show as healthy again an hour or two later, without any loss of uptime. This seems to be a common issue with bridges, where the published status is not all too accurate. For this reason, I would recommend setting the alert threshold for your bridges to something higher than the default of one hour (two or three hours should reduce the noise to an acceptable level).
+
+## Things I Wish I Knew About Running a Snowflake Relay
+
+### You can run a snowflake relay in multiple ways
+
+I've always known that you could run a snowflake relay using a browser extension, but turns out you can run it in two other ways. First, you can host a JavaScript snippet on a website that you own so that visitors can decide to toggle the Snowflake switch to make the browser tab act as a relay, as long as it stays open. Note that this is not very usable on mobile, as my tests have shown that switching tab, backgrounding the browser or locking the screen will prevent Snowflake from working (on GrapheneOS with Firefox at least). An example of it can be found in the links section. Then, you can also run the snowflake relay as a regular daemon, just like you would the normal Tor binary. If you want to help the network, but do not have many resources to spare, this could be the simplest way to do so. Just install `snowflake-proxy`, start it with systemd and let it do its thing! In any case, everything is very well documented on the official Snowflake webpage.
+
+## Things I Wish I Knew About Running an Exit Relay
+
+### Be ready to fight legal battles
+
+When Tor users pass through your exit node, it will be your IP that actually makes the request for them. This means that if they're doing something shady, you might be associated with it. Depending on where you live, this can have strong legal implications, and could actually be illegal. You should read the community and legal resources page carefully before deciding to run an exit relay.
+
+### Use a trusted DNS resolver
+
+As an exit relay, you are the one resolving DNS queries for clear net requests (people accessing the normal Web through Tor) of users passing through your relay. Knowing this, you should probably not trust automatically assigned ISP DNS servers to do the resolving for you. This article is not about DNS security, but if you are running an exit relay, you should definitely read on things like DNSSEC, DNS over HTTPS, DNS over TLS, logging policies and headquarters location, and configure your node accordingly. This is discussed on the exit relay technical setup page.
+
+### Use good OpSec when managing your relay
+
+Even if running an exit relay isn't breaking any laws in the country where you live, I would advise caution when managing your relay. Do not run it on your home network if you do not want the men in black knocking on your door. Ideally, you should be running your relay on a Monero or cash paid VPS, and you should be using Tor to connect to it. If you're extra paranoid, you can even do all your relay management using anonymity focused operating systems such as TAILS, Whonix, or Qubes OS. That way, it should be fairly safe to assume that it will not be traced back to you.
+
+## Conclusion
+
+In this article, we went over the things that I wish I knew when I started my relay operator journey. If you are a relay operator yourself, thanks for fighting for online privacy and anonymity, and hopefully you learned a thing or two that could save you some time and headaches. If you are still wondering if you should be running a relay, maybe it helped you better understand what awaits you. In any case, I hope you at least found it informative! I might come back from time to time to add supplemental information if I find anything interesting to add. If that happens, I'll add a change log section.
+
+> That's all folks, stay safe out there, and hack the planet!
+
+> This article was written without the use of generative AI. Everything that you just read was fact checked and researched using the Tor documentation, source code and forum interactions with Tor developers or relay operators, as well as my own experimentation and experiences. If you think that's cool, share the article!
+
+## Changelog
+
+* 2026-12-25: Added section "More bandwidth means more CPU load"
+
+## Links
+
+=> https://medium.com/@dax_dev/the-trials-and-tribulations-of-running-a-tor-relay-ca9078816cf5 The Trials and Tribulations of Running a Tor Relay
+=> https://metrics.torproject.org/networksize.html Servers - Tor Metrics
+=> https://community.torproject.org/relay/ Tor Project | Relay Operations
+=> https://nyx.torproject.org/ Tor Nyx
+=> https://github.com/daxAKAhackerman/tamagonion Tamagonion
+=> https://weather.torproject.org/login Tor-Weather
+=> https://metrics.torproject.org/rs.html#search Relay Search
+=> https://medium.com/@dax_dev/privilege-escalation-using-the-tor-control-protocol-b90ff8ef5d62 Privilege Escalation Using the Tor Control Protocol
+=> https://community.torproject.org/relay/setup/post-install/family-ids/ Tor Project | Learn how to configure your relays' FamilyId
+=> https://community.torproject.org/relay/relays-requirements/ Tor Project | Relay requirements
+=> https://consensus-health.torproject.org/ Consensus health
+=> https://support.torproject.org/relays/getting-started/what-type-of-relays-are-most-needed/ What type of relays are most needed?
+=> https://community.torproject.org/relay/setup/bridge/debian-ubuntu/ Tor Project | Debian / Ubuntu
+=> https://archives.seul.org/tor/talk/Nov-2011/msg00209.html Re: [tor-talk] Run Tor as a bridge in the Amazon Cloud
+=> https://forum.torproject.org/t/tor-relays-family-id-for-bridges/22115 [tor-relays] Family-ID for bridges
+=> https://forum.torproject.org/t/bridge-wrong-state-in-relay-search/20945 Bridge - wrong state in relay search
+=> https://hackerman.ca/ Example of a JavaScript Snowflake proxy
+=> https://community.torproject.org/relay/community-resources/ Tor Project | Community and legal resources 
+=> https://community.torproject.org/relay/setup/exit/ Tor Project | Exit Relay
+=> https://snowflake.torproject.org/ Snowflake

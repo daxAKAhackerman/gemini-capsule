@@ -50,7 +50,7 @@ docker run --name tmp-da-1 --ip 10.5.1.10 --network testing-tor -it testing-tor 
 
 Every configuration for your nodes will be in the `/etc/tor/torrc` file. Here's what we need to kick off the DA (we'll be adjusting it later). Each line is commented to explain why it needs to be there. For more detail on each directive have a look at the documentation (link in the link section at the bottom of the page).
 
-```
+```torrc
 # This automatically sets multiple options that make it easier to setup a testing network
 # For example, it reduces voting intervals, allow routing of private IPs and disables distinct subnet restrictions
 TestingTorNetwork 1
@@ -186,7 +186,7 @@ docker run --name tmp-relay-1 --ip 10.5.1.20 --network testing-tor -it testing-t
 
 Here's the `torrc` configuration (don't forget to put in the DirAuthority lines from all of your DAs).
 
-```
+```torrc
 TestingTorNetwork 1
 AssumeReachable 1
 AddressDisableIPv6 1
@@ -224,7 +224,7 @@ Exit relays are very similar to guard/middle relays, except they contain an `Exi
 docker run --name tmp-exit-1 --ip 10.5.1.30 --network testing-tor -it testing-tor bash
 ```
 
-```
+```torrc
 TestingTorNetwork 1
 AssumeReachable 1
 AddressDisableIPv6 1
@@ -265,7 +265,7 @@ The first method will be to add a client container and to expose the Tor Socksv5
 docker run --name tmp-client-1 --network testing-tor -it testing-tor bash
 ```
 
-```
+```torrc
 TestingTorNetwork 1
 
 # We specifically listen on 0.0.0.0 to allow the host to connect through an exposed Docker port
@@ -313,7 +313,7 @@ Next, let's create a HS container.
 docker run --name tmp-hs-1 --ip 10.5.1.60 --network testing-tor -it testing-tor bash
 ```
 
-```
+```torrc
 TestingTorNetwork 1
 AssumeReachable 1
 AddressDisableIPv6 1

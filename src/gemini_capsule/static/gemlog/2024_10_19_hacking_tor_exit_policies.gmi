@@ -6,7 +6,7 @@ A Tor circuit consists of three relays: a guard (entry) node, a middle node and 
 
 Exit relays, however, differ by having an `ExitRelay 1` statement in their configuration, allowing traffic to exit the Tor network through them. This comes with certain implications, since it's their IP addresses that show up when users are accessing resources through the network. By default, exit relays only allow specific traffic to go through, defined by an `ExitPolicy`. Here is the default exit policy (the element before the colon represents IP addresses, and after, the port).
 
-```
+```Default exit policy
 reject *:25
 reject *:119
 reject *:135-139
@@ -36,7 +36,7 @@ python cli/main.py container add-exit --count=3
 
 Then let's modify the `torrc.client` like we did in the last article to prevent circuits from building automatically, so we can control which exit node to use.
 
-```
+```torrc
 __DisablePredictedCircuits 1
 MaxCircuitDirtiness 999999
 NewCircuitPeriod 999999
