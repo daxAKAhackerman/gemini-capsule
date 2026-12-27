@@ -37,6 +37,16 @@ def gemsub():
             link="gemlog/2026_10_27_the_trials_and_tribulations_of_running_a_tor_relay.gmi",
             updated=datetime.strptime("2026-10-27", "%Y-%m-%d"),
         ),
+        GemsubEntry(
+            title="A Look Back on HFCTF 2026 and Where Are We Headed",
+            link="gemlog/2026_11_16_a_look_back_on_hfctf_2026_and_where_are_we_headed.gmi",
+            updated=datetime.strptime("2026-11-16", "%Y-%m-%d"),
+        ),
+        GemsubEntry(
+            title="Taking Over Renamed GitHub Account Repositories",
+            link="gemlog/2021_05_17_taking_over_renamed_github_account_repositories.gmi",
+            updated=datetime.strptime("2021-05-17", "%Y-%m-%d"),
+        ),
     ]
 
     return SuccessResponse(
