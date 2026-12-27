@@ -29,7 +29,7 @@
 
 Hey geminaut! I'm glad you found your way all the way out here. In this quiet outpost, I share with you the stuff I like, the stuff I build, and the stuff I learn. Have a look around, and enjoy your stay!
 
-=> . This capsule is also available as a hidden service over Tor [UNDER CONSTRUCTION]
+=> gemini://gemini4iejnjpeyy7e5y5kxcfkwkvkrfsl6wizks2z7hw7kru4ahmxad.onion 🧅 This capsule is also available as a hidden service over Tor
 
 ## 🎮 Promenade - To entertain yourself
 
@@ -43,7 +43,7 @@ Hey geminaut! I'm glad you found your way all the way out here. In this quiet ou
 
 ## 🛠️ Engineering - Where Gemini software is built
 
-=> https://github.com/daxAKAhackerman/gemini-serpens 🐍 Gemini Serpens - A Python framework to create dynamic Gemini applications, inspired by FastAPI.
+=> https://github.com/daxAKAhackerman/gemini-serpens 🐍 Gemini Serpens - A Python framework to create dynamic Gemini applications, inspired by FastAPI
 => https://github.com/daxAKAhackerman/gemini-capsule 🛸 This very capsule!
 
 ## 🎖️ Captain's quarters - If you want to get to know the captain
