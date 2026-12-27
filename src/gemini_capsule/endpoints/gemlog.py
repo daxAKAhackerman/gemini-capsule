@@ -51,7 +51,7 @@ def gemsub():
 
     return SuccessResponse(
         body=Gemsub(
-            title="Dax's Retreat",
+            title="dax's Retreat",
             subtitle="I am a developer that appreciates human-written code. On Geminispace, I am the creator of Serpens.",
             entries=entries,
         ),
