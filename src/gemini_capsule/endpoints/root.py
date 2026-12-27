@@ -11,6 +11,11 @@ root_router.add_static(
     path="src/gemini_capsule/static/index.gmi",
     mimetype=ENGLISH_GEMINI_MIMETYPE,
 )
+root_router.add_static(
+    route="whoami",
+    path="src/gemini_capsule/static/whoami.gmi",
+    mimetype=ENGLISH_GEMINI_MIMETYPE,
+)
 
 
 @root_router.add("robots.txt")

@@ -1,0 +1,13 @@
+### Just so you know what to expect in my gemlog, here is a little bit about me. 
+
+* I'm a developer currently working in the Cloud DevOps business. I've been programming since i was around 12 and I am a firm believer that coding is a craft as is writing, drawing, or playing music. In my personal projects, I am actively avoiding the usage of AI, focusing on the journey instead of the destination. I mostly use Python and Typescript, but my favourite language is C, in which I have mostly done GBA programming!
+* I'm into self hosting, privacy focused software and anonymity networks (especially Tor). But I'm guessing that's the majority of people out here.
+* Before working a development job, I was a pentester. I've been swimming around the cybersecurity world for over ten years, especially in a Canadian community called Hackfest, in which I am the team lead of the CTF competition and a member of the NPO comity.
+* Before I was even in the IT world, I was a locksmith. This turned out to be more related to my current spot in the cybersecurity world than I expected. 
+* I play music as much as I can. I started playing piano when I was eight years old and never stopped since. I also play around a few other instruments like drums, guitar, ukulele, harmonica, or simply singing!
+* I am a fan of sci-fi, especially the space opera genre. While my loyalty lies with Star Trek, I'm also into Star Wars, Battlestar Glactica, Stargate, Space: 1999, Firefly, Killjoys, Dark Matter, The Orville, Cowboy Bebop, Starship Troopers... Well, you get the idea.
+* I'm into 80s Japanese cars, owning a 1988 Toyota MR2. I'm my own mechanic when it comes to the ol' girl. 
+* I've recently taken an interest in written stenography. I've learned Orthic before moving on to Gregg Anniversary Edition, and finally settled on Gregg Notehand.
+* I'm fascinated by liminal photography and analog horror.
+* I don't game very much anymore, but I have a complete collection of all Nintendo 64 games ever made, which amounts to 388 games. This was the first console I got when I was four years old. I made end labels for N64 cartridges that I distribute freely here: https://n64.hackerman.ca/
+* I'm a keyboard enthusiast, currently rocking a ZSA voyager at home and a custom made Ferricy at work. 34 keys is really all you need.
