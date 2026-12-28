@@ -149,15 +149,15 @@ requires-dist = [
 
 [[package]]
 name = "gemini-serpens"
-version = "1.0.2"
+version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
     { name = "pyopenssl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/15/0b/17941c70cbd76235363dcdecdef9f354d65fcecc3ba05c053b37ed861c5a/gemini_serpens-1.0.2.tar.gz", hash = "sha256:f85607c95cfd350c74a3da7ee82926eee0186da672ff21a464dc95fd3557acfb", size = 13314, upload-time = "2026-12-23T02:48:28.893Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/dd/d7c983bd42516b5d8f2140bf662a8192fba63a5489055322b094d6286380/gemini_serpens-1.1.0.tar.gz", hash = "sha256:117a0d0e3562284199a9c02086205a1343e99a84f78db6ae8eaa65c1dc6fc9e6", size = 13949, upload-time = "2026-12-28T03:16:45.783Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c8/79/fcb08d7337b716301cec599ae6b9086b623a63984331198522d4b637e387/gemini_serpens-1.0.2-py3-none-any.whl", hash = "sha256:06b3972c4a6b96921c8de03aba10a93e0df86f9c0d905ae92028c58382905550", size = 17261, upload-time = "2026-12-23T02:48:27.816Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/97/ab92ea4b468cc4d30214d43f615acde27ca31d07deec6f16e2cc334049f0/gemini_serpens-1.1.0-py3-none-any.whl", hash = "sha256:c4da5af14e93fbf2acb17dbbad7299dddf25305caf6a667b8829fae836a3cf35", size = 17947, upload-time = "2026-12-28T03:16:44.728Z" },
 ]
 
 [[package]]
