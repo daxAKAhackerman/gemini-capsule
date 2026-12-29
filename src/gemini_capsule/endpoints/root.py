@@ -51,6 +51,11 @@ def home(hostname: Hostname):
             url="gemini://gemini4iejnjpeyy7e5y5kxcfkwkvkrfsl6wizks2z7hw7kru4ahmxad.onion",
             label="🧅 This capsule is also available as a hidden service over Tor",
         )
+    else:
+        gemtext.add_link(
+            url="gemini://gemini.hackerman.ca",
+            label="🌐 This capsule is also available on the clearnet",
+        )
 
     gemtext.add_heading(
         level=HeadingLevel.SUB_HEADING, text="🎮 Promenade - To entertain yourself"
