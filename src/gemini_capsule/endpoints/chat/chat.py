@@ -75,7 +75,7 @@ def chat(
         elif user.chat_room_style == ChatStyle.QUOTE:
             body.add_text(
                 text="\r\n".join([f"> {log}" for log in formatted_logs])
-                or "=> Nothing to see yet!",
+                or "> Nothing to see yet!",
             )
         else:
             body.add_text(
