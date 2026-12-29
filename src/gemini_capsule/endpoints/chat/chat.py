@@ -63,10 +63,9 @@ def chat(
             formatted_logs.append(
                 f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{log.sent_by}> {log.log}"
             )
-        if user.chat_room_style == ChatStyle.PREFORMATTED:
-            body.add_pre_formatted_text(
+        if user.chat_room_style == ChatStyle.TEXT:
+            body.add_text(
                 text="\r\n".join(formatted_logs) or "Nothing to see yet!",
-                alt_text="Chat log",
             )
         elif user.chat_room_style == ChatStyle.LIST:
             body.add_list(
@@ -78,8 +77,9 @@ def chat(
                 or "> Nothing to see yet!",
             )
         else:
-            body.add_text(
+            body.add_pre_formatted_text(
                 text="\r\n".join(formatted_logs) or "Nothing to see yet!",
+                alt_text="Chat log",
             )
 
         if user.name is not None:
@@ -112,15 +112,15 @@ def chat(
             else f"Change username (currently: {user.name})",
         )
 
-        if user.chat_room_style not in {ChatStyle.TEXT, None}:
-            body.add_link(
-                url=f"chat/set-style?{ChatStyle.TEXT}",
-                label="Set chat style: text",
-            )
-        if user.chat_room_style != ChatStyle.PREFORMATTED:
+        if user.chat_room_style not in {ChatStyle.PREFORMATTED, None}:
             body.add_link(
                 url=f"chat/set-style?{ChatStyle.PREFORMATTED}",
                 label="Set chat style: preformatted",
+            )
+        if user.chat_room_style != ChatStyle.TEXT:
+            body.add_link(
+                url=f"chat/set-style?{ChatStyle.TEXT}",
+                label="Set chat style: text",
             )
         if user.chat_room_style != ChatStyle.QUOTE:
             body.add_link(
