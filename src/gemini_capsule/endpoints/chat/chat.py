@@ -1,5 +1,6 @@
 import re
 from datetime import UTC, datetime, timedelta
+from enum import StrEnum, auto
 from typing import Annotated
 
 from gemini_serpens import Router
@@ -21,6 +22,13 @@ from gemini_capsule.utils import ENGLISH_GEMINI_MIMETYPE
 chat_router = Router()
 
 
+class ChatStyle(StrEnum):
+    PREFORMATTED = auto()
+    TEXT = auto()
+    QUOTE = auto()
+    LIST = auto()
+
+
 @chat_router.add("")
 def chat(
     client_tls_certificate: Annotated[
@@ -29,7 +37,7 @@ def chat(
 ):
     body = Gemtext()
 
-    body.add_heading(level=HeadingLevel.HEADING, text="Chat room")
+    body.add_heading(level=HeadingLevel.HEADING, text="dax's Retreat - Chat Room")
 
     with db_session() as session:
         user = get_user(session=session, client_tls_certificate=client_tls_certificate)
@@ -38,13 +46,7 @@ def chat(
             body.add_quote(
                 text="The chat log will remain read-only until you assign a username to this certificate using the link below."
             )
-
-        body.add_link(
-            url="chat/register-name",
-            label="👤 Set username"
-            if user.name is None
-            else f"👤 Change username (currently: {user.name})",
-        )
+            body.add_link(url="chat/register-name", label="👤 Set username")
 
         body.add_quote(
             text="Don't be shy! Even if nobody is in the chat room at this very moment, somebody will eventually stumble upon your message and reply!"
@@ -56,14 +58,29 @@ def chat(
 
         logs = session.query(ChatLog).order_by(ChatLog.sent_at.desc()).limit(100).all()
         formatted_logs: list[str] = []
+
         for log in reversed(logs):
             formatted_logs.append(
                 f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{log.sent_by}> {log.log}"
             )
-        body.add_pre_formatted_text(
-            text="\r\n".join(formatted_logs) or "Nothing to see yet!",
-            alt_text="Chat log",
-        )
+        if user.chat_room_style == ChatStyle.PREFORMATTED:
+            body.add_pre_formatted_text(
+                text="\r\n".join(formatted_logs) or "Nothing to see yet!",
+                alt_text="Chat log",
+            )
+        elif user.chat_room_style == ChatStyle.LIST:
+            body.add_list(
+                items=formatted_logs or ["Nothing to see yet!"],
+            )
+        elif user.chat_room_style == ChatStyle.QUOTE:
+            body.add_text(
+                text="\r\n".join([f"> {log}" for log in formatted_logs])
+                or "> Nothing to see yet!",
+            )
+        else:
+            body.add_text(
+                text="\r\n".join(formatted_logs) or "Nothing to see yet!",
+            )
 
         if user.name is not None:
             body.add_link(url="chat/send", label="✉️ Send message")
@@ -87,6 +104,36 @@ def chat(
             )
         )
 
+        body.add_heading(level=HeadingLevel.SUB_HEADING, text="Settings")
+        body.add_link(
+            url="chat/register-name",
+            label="Set username"
+            if user.name is None
+            else f"Change username (currently: {user.name})",
+        )
+
+        if user.chat_room_style not in {ChatStyle.TEXT, None}:
+            body.add_link(
+                url=f"chat/set-style?{ChatStyle.TEXT}",
+                label="Set chat style: text",
+            )
+        if user.chat_room_style != ChatStyle.PREFORMATTED:
+            body.add_link(
+                url=f"chat/set-style?{ChatStyle.PREFORMATTED}",
+                label="Set chat style: preformatted",
+            )
+        if user.chat_room_style != ChatStyle.QUOTE:
+            body.add_link(
+                url=f"chat/set-style?{ChatStyle.QUOTE}",
+                label="Set chat style: quote",
+            )
+        if user.chat_room_style != ChatStyle.LIST:
+            body.add_link(
+                url=f"chat/set-style?{ChatStyle.LIST}",
+                label="Set chat style: list",
+            )
+
+        body.add_heading(level=HeadingLevel.SUB_HEADING, text="Menu")
         body.add_link(
             url="chat/history",
             label="📜 Chat only shows the last 100 messages, click here to see the full history",
@@ -136,6 +183,28 @@ def register_name(
             )
 
         user.name = username.data
+        session.commit()
+
+    return RedirectionResponse("../chat")
+
+
+@chat_router.add("set-style")
+def set_style(
+    client_tls_certificate: ClientTLSCertificate,
+    style: Annotated[
+        UserInput,
+        f"Chose your chat rendering style: [{ChatStyle.PREFORMATTED}/{ChatStyle.TEXT}/{ChatStyle.QUOTE}/{ChatStyle.LIST}]",
+    ],
+):
+    if style.data not in ChatStyle:
+        return PermanentFailureResponse(
+            code=PermanentFailureStatusCode.BAD_REQUEST,
+            error_msg=f"'{style.data}' is not a valid style",
+        )
+
+    with db_session() as session:
+        user = get_user(session=session, client_tls_certificate=client_tls_certificate)
+        user.chat_room_style = style.data
         session.commit()
 
     return RedirectionResponse("../chat")
