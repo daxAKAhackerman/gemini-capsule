@@ -4,6 +4,7 @@ from typing import Annotated
 
 from gemini_serpens import Router
 from gemini_serpens.gemtext import Gemtext, HeadingLevel
+from gemini_serpens.mimetype import Mimetype
 from gemini_serpens.request import ClientTLSCertificate, UserInput
 from gemini_serpens.response import (
     PermanentFailureResponse,
@@ -28,9 +29,7 @@ def chat(
 ):
     body = Gemtext()
 
-    body.add_heading(level=HeadingLevel.HEADING, text="Chat room").add_text(
-        text="I created this little application to showcase to sort of stuff you can do with Serpens in a few lines of code. There is a link on the home page to the source code of this capsule if you want to have a look!"
-    )
+    body.add_heading(level=HeadingLevel.HEADING, text="Chat room")
 
     with db_session() as session:
         user = get_user(session=session, client_tls_certificate=client_tls_certificate)
@@ -42,23 +41,22 @@ def chat(
 
         body.add_link(
             url="chat/register-name",
-            label="👤Set username"
+            label="👤 Set username"
             if user.name is None
-            else f"👤Change username (currently: {user.name})",
+            else f"👤 Change username (currently: {user.name})",
         )
 
-        body.add_heading(level=HeadingLevel.SUB_HEADING, text="Chat log").add_text(
+        body.add_quote(
             text="Don't be shy! Even if nobody is in the chat room at this very moment, somebody will eventually stumble upon your message and reply!"
         )
 
+        body.add_link(url="chat", label="🗘 Refresh")
         if user.name is not None:
-            body.add_link(url="chat/send", label="✉️Send message")
-
-        body.add_link(url="chat", label="🗘Refresh")
+            body.add_link(url="chat/send", label="✉️ Send message")
 
         logs = session.query(ChatLog).order_by(ChatLog.sent_at.desc()).limit(100).all()
         formatted_logs: list[str] = []
-        for log in logs:
+        for log in reversed(logs):
             formatted_logs.append(
                 f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{log.sent_by}> {log.log}"
             )
@@ -66,6 +64,11 @@ def chat(
             text="\r\n".join(formatted_logs) or "Nothing to see yet!",
             alt_text="Chat log",
         )
+
+        if user.name is not None:
+            body.add_link(url="chat/send", label="✉️ Send message")
+
+        body.add_link(url="chat", label="🗘 Refresh")
 
         body.add_heading(
             level=HeadingLevel.SUB_HEADING, text="Users active in the last hour"
@@ -76,11 +79,37 @@ def chat(
             if datetime.fromtimestamp(log.sent_at, UTC)
             >= datetime.now(UTC) - timedelta(hours=1)
         }
-        body.add_list(items=list(active_users))
+        body.add_list(
+            items=list(
+                [f"👤 {active_user}" for active_user in active_users]
+                if active_users
+                else ["Ain't Nobody Here but Us Chickens"]
+            )
+        )
 
-        body.add_link(url="/", label="🏠Go back home")
+        body.add_link(
+            url="chat/history",
+            label="📜 Chat only shows the last 100 messages, click here to see the full history",
+        )
+        body.add_link(url="/", label="🏠 Go back home")
 
     return SuccessResponse(body=body, mimetype=ENGLISH_GEMINI_MIMETYPE)
+
+
+@chat_router.add("history")
+def chat_history(client_tls_certificate: ClientTLSCertificate):
+    with db_session() as session:
+        logs = session.query(ChatLog).order_by(ChatLog.sent_at.desc()).all()
+        formatted_logs: list[str] = []
+        for log in reversed(logs):
+            formatted_logs.append(
+                f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{log.sent_by}> {log.log}"
+            )
+
+    return SuccessResponse(
+        body="\r\n".join(formatted_logs),
+        mimetype=Mimetype(type="text", subtype="plain"),
+    )
 
 
 @chat_router.add("register-name")
