@@ -60,12 +60,14 @@ def chat(
         formatted_logs: list[str] = []
 
         for log in reversed(logs):
+            sender_name = log.sender.name if log.sender else "[deleted user]"
             formatted_logs.append(
-                f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{log.sent_by}> {log.log}"
+                f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{sender_name}> {log.log}"
             )
         if user.chat_room_style == ChatStyle.TEXT:
             body.add_text(
-                text="\r\n".join(formatted_logs) or "Nothing to see yet!",
+                text="\r\n".join([f"🗣️ {log}" for log in formatted_logs])
+                or "Nothing to see yet!",
             )
         elif user.chat_room_style == ChatStyle.LIST:
             body.add_list(
@@ -73,7 +75,7 @@ def chat(
             )
         elif user.chat_room_style == ChatStyle.QUOTE:
             body.add_text(
-                text="\r\n".join([f"> {log}" for log in formatted_logs])
+                text="\r\n".join([f"> 💬 {log}" for log in formatted_logs])
                 or "> Nothing to see yet!",
             )
         else:
@@ -91,10 +93,11 @@ def chat(
             level=HeadingLevel.SUB_HEADING, text="Users active in the last hour"
         )
         active_users: set[str] = {
-            log.sent_by
+            log.sender.name
             for log in logs
             if datetime.fromtimestamp(log.sent_at, UTC)
             >= datetime.now(UTC) - timedelta(hours=1)
+            and log.sender
         }
         body.add_list(
             items=list(
@@ -149,8 +152,9 @@ def chat_history(client_tls_certificate: ClientTLSCertificate):
         logs = session.query(ChatLog).order_by(ChatLog.sent_at.desc()).all()
         formatted_logs: list[str] = []
         for log in reversed(logs):
+            sender_name = log.sender.name if log.sender else "[deleted user]"
             formatted_logs.append(
-                f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{log.sent_by}> {log.log}"
+                f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{sender_name}> {log.log}"
             )
 
     return SuccessResponse(
@@ -223,7 +227,6 @@ def send(client_tls_certificate: ClientTLSCertificate, message: UserInput):
 
         log = ChatLog(
             log=message.data,
-            sent_by=user.name,
             sent_at=int(datetime.now(UTC).timestamp()),
             sender_id=user.id,
         )

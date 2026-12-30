@@ -1,7 +1,6 @@
+from sqlalchemy import ForeignKey
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import Mapped, mapped_column
-
-from gemini_capsule.endpoints.chat.database import engine
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 Base = declarative_base()
 
@@ -13,7 +12,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(nullable=True, unique=True)
     chat_room_style: Mapped[str] = mapped_column(nullable=True)
 
-    # messages: Mapped[list[ChatLog]] = relationship(back_populates="sender")
+    messages: Mapped[list[ChatLog]] = relationship(back_populates="sender")
 
 
 class ChatLog(Base):
@@ -21,12 +20,9 @@ class ChatLog(Base):
 
     id: Mapped[int] = mapped_column(autoincrement=True, primary_key=True)
     log: Mapped[str] = mapped_column(nullable=False)
-    sent_by: Mapped[str] = mapped_column(nullable=False)
-    sender_id: Mapped[str] = mapped_column(nullable=True)
-    # sender_id: Mapped[str] = mapped_column(ForeignKey(User.id), nullable=False)
+    sender_id: Mapped[str] = mapped_column(
+        ForeignKey(User.id, name="user_owns_chatlogs"), nullable=True
+    )
     sent_at: Mapped[int] = mapped_column(nullable=False)
 
-    # sender: Mapped[User] = relationship(back_populates="messages")
-
-
-Base.metadata.create_all(engine)
+    sender: Mapped[User] = relationship(back_populates="messages")
