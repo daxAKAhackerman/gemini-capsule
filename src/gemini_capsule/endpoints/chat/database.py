@@ -11,3 +11,4 @@ engine = create_engine("sqlite:///chat.db")
 def db_session() -> Iterator[Session]:
     session = Session(bind=engine)
     yield session
+    session.close()
