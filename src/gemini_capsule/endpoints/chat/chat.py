@@ -225,6 +225,7 @@ def send(client_tls_certificate: ClientTLSCertificate, message: UserInput):
             log=message.data,
             sent_by=user.name,
             sent_at=int(datetime.now(UTC).timestamp()),
+            sender_id=user.id,
         )
         session.add(log)
         session.commit()
