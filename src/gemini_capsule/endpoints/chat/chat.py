@@ -140,12 +140,12 @@ def chat(
         if user.chat_room_order == ChatOrder.DESC:
             body.add_link(
                 url=f"chat/set-chat-ordering?{ChatOrder.ASC}",
-                label="Set chat ordering: ascending",
+                label="Set chat ordering: oldest to newest",
             )
         else:
             body.add_link(
                 url=f"chat/set-chat-ordering?{ChatOrder.DESC}",
-                label="Set chat ordering: descending",
+                label="Set chat ordering: newest to oldest",
             )
 
         body.add_heading(level=HeadingLevel.SUB_HEADING, text="Menu")

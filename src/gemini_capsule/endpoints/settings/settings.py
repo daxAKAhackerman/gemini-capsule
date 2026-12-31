@@ -71,12 +71,12 @@ def settings(
         if user.chat_room_order == ChatOrder.DESC:
             gemtext.add_link(
                 url=f"settings/set-chat-ordering?{ChatOrder.ASC}",
-                label="Set chat ordering: ascending",
+                label="Set chat ordering: oldest to newest",
             )
         else:
             gemtext.add_link(
                 url=f"settings/set-chat-ordering?{ChatOrder.DESC}",
-                label="Set chat ordering: descending",
+                label="Set chat ordering: newest to oldest",
             )
 
     gemtext.add_heading(level=HeadingLevel.SUB_HEADING, text="☠️ Danger zone")
