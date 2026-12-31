@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-engine = create_engine("sqlite:///chat.db")
+engine = create_engine("sqlite:///dax.db")
 
 
 @contextmanager

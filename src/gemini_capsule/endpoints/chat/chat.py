@@ -1,6 +1,5 @@
 import re
 from datetime import UTC, datetime, timedelta
-from enum import StrEnum, auto
 from typing import Annotated
 
 from gemini_serpens import Router
@@ -13,23 +12,22 @@ from gemini_serpens.response import (
     RedirectionResponse,
     SuccessResponse,
 )
-from sqlalchemy.orm import Session
 
-from gemini_capsule.endpoints.chat.database import db_session
-from gemini_capsule.endpoints.chat.models import ChatLog, User
+from gemini_capsule.database.database import db_session
+from gemini_capsule.database.models import ChatLog
+from gemini_capsule.database.utils import get_or_create_user
+from gemini_capsule.endpoints.chat.utils import (
+    SET_CHAT_STYLE_PROMPT,
+    ChatStyle,
+    set_chat_style,
+)
+from gemini_capsule.endpoints.settings.utils import SET_NAME_PROMPT, set_name
 from gemini_capsule.utils import ENGLISH_GEMINI_MIMETYPE
 
-chat_router = Router()
+router = Router()
 
 
-class ChatStyle(StrEnum):
-    PREFORMATTED = auto()
-    TEXT = auto()
-    QUOTE = auto()
-    LIST = auto()
-
-
-@chat_router.add("")
+@router.add("")
 def chat(
     client_tls_certificate: Annotated[
         ClientTLSCertificate, "You need a client TLS certificate to access the chat!"
@@ -40,13 +38,15 @@ def chat(
     body.add_heading(level=HeadingLevel.HEADING, text="dax's Retreat - Chat Room")
 
     with db_session() as session:
-        user = get_user(session=session, client_tls_certificate=client_tls_certificate)
+        user = get_or_create_user(
+            session=session, user_id=client_tls_certificate.fingerprint
+        )
 
         if user.name is None:
             body.add_quote(
                 text="The chat log will remain read-only until you assign a username to this certificate using the link below."
             )
-            body.add_link(url="chat/register-name", label="👤 Set username")
+            body.add_link(url="chat/set-name", label="👤 Set username")
 
         body.add_quote(
             text="Don't be shy! Even if nobody is in the chat room at this very moment, somebody will eventually stumble upon your message and reply!"
@@ -109,7 +109,7 @@ def chat(
 
         body.add_heading(level=HeadingLevel.SUB_HEADING, text="Settings")
         body.add_link(
-            url="chat/register-name",
+            url="chat/set-name",
             label="Set username"
             if user.name is None
             else f"Change username (currently: {user.name})",
@@ -117,22 +117,22 @@ def chat(
 
         if user.chat_room_style not in {ChatStyle.PREFORMATTED, None}:
             body.add_link(
-                url=f"chat/set-style?{ChatStyle.PREFORMATTED}",
+                url=f"chat/set-chat-style?{ChatStyle.PREFORMATTED}",
                 label="Set chat style: preformatted",
             )
         if user.chat_room_style != ChatStyle.TEXT:
             body.add_link(
-                url=f"chat/set-style?{ChatStyle.TEXT}",
+                url=f"chat/set-chat-style?{ChatStyle.TEXT}",
                 label="Set chat style: text",
             )
         if user.chat_room_style != ChatStyle.QUOTE:
             body.add_link(
-                url=f"chat/set-style?{ChatStyle.QUOTE}",
+                url=f"chat/set-chat-style?{ChatStyle.QUOTE}",
                 label="Set chat style: quote",
             )
         if user.chat_room_style != ChatStyle.LIST:
             body.add_link(
-                url=f"chat/set-style?{ChatStyle.LIST}",
+                url=f"chat/set-chat-style?{ChatStyle.LIST}",
                 label="Set chat style: list",
             )
 
@@ -146,7 +146,7 @@ def chat(
     return SuccessResponse(body=body, mimetype=ENGLISH_GEMINI_MIMETYPE)
 
 
-@chat_router.add("history")
+@router.add("history")
 def chat_history(client_tls_certificate: ClientTLSCertificate):
     with db_session() as session:
         logs = session.query(ChatLog).order_by(ChatLog.sent_at.desc()).all()
@@ -163,61 +163,32 @@ def chat_history(client_tls_certificate: ClientTLSCertificate):
     )
 
 
-@chat_router.add("register-name")
-def register_name(
+@router.add("set-name")
+def set_name_from_chat(
     client_tls_certificate: ClientTLSCertificate,
-    username: Annotated[UserInput, r"Choose a username ([a-zA-Z\d]{2-32})"],
+    username: Annotated[UserInput, SET_NAME_PROMPT],
 ):
-    with db_session() as session:
-        user = get_user(session=session, client_tls_certificate=client_tls_certificate)
-
-        if session.query(User).filter_by(name=username.data).one_or_none() is not None:
-            return PermanentFailureResponse(
-                error_msg="Username is already taken",
-            )
-
-        if (
-            not username.data.isalnum()
-            or len(username.data) > 32
-            or len(username.data) < 2
-        ):
-            return PermanentFailureResponse(
-                code=PermanentFailureStatusCode.BAD_REQUEST,
-                error_msg="Username must be only letters and numbers and between 2 and 32 characters",
-            )
-
-        user.name = username.data
-        session.commit()
+    set_name(user_id=client_tls_certificate.fingerprint, username=username.data)
 
     return RedirectionResponse("../chat")
 
 
-@chat_router.add("set-style")
-def set_style(
+@router.add("set-chat-style")
+def set_chat_style_from_chat(
     client_tls_certificate: ClientTLSCertificate,
-    style: Annotated[
-        UserInput,
-        f"Chose your chat rendering style: [{ChatStyle.PREFORMATTED}/{ChatStyle.TEXT}/{ChatStyle.QUOTE}/{ChatStyle.LIST}]",
-    ],
+    style: Annotated[UserInput, SET_CHAT_STYLE_PROMPT],
 ):
-    if style.data not in ChatStyle:
-        return PermanentFailureResponse(
-            code=PermanentFailureStatusCode.BAD_REQUEST,
-            error_msg=f"'{style.data}' is not a valid style",
-        )
-
-    with db_session() as session:
-        user = get_user(session=session, client_tls_certificate=client_tls_certificate)
-        user.chat_room_style = style.data
-        session.commit()
+    set_chat_style(user_id=client_tls_certificate.fingerprint, style=style.data)
 
     return RedirectionResponse("../chat")
 
 
-@chat_router.add("send")
+@router.add("send")
 def send(client_tls_certificate: ClientTLSCertificate, message: UserInput):
     with db_session() as session:
-        user = get_user(session=session, client_tls_certificate=client_tls_certificate)
+        user = get_or_create_user(
+            session=session, user_id=client_tls_certificate.fingerprint
+        )
 
         if re.search("```", message.data):
             return PermanentFailureResponse(
@@ -234,17 +205,3 @@ def send(client_tls_certificate: ClientTLSCertificate, message: UserInput):
         session.commit()
 
     return RedirectionResponse("../chat")
-
-
-def get_user(session: Session, client_tls_certificate: ClientTLSCertificate) -> User:
-    user = (
-        session.query(User)
-        .filter_by(id=client_tls_certificate.fingerprint)
-        .one_or_none()
-    )
-    if user is None:
-        user = User(id=client_tls_certificate.fingerprint)
-        session.add(user)
-        session.commit()
-
-    return user
