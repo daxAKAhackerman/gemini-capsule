@@ -20,9 +20,9 @@ class ChatLog(Base):
 
     id: Mapped[int] = mapped_column(autoincrement=True, primary_key=True)
     log: Mapped[str] = mapped_column(nullable=False)
-    sender_id: Mapped[str] = mapped_column(
+    sender_id: Mapped[str | None] = mapped_column(
         ForeignKey(User.id, name="user_owns_chatlogs"), nullable=True
     )
     sent_at: Mapped[int] = mapped_column(nullable=False)
 
-    sender: Mapped[User] = relationship(back_populates="messages")
+    sender: Mapped[User | None] = relationship(back_populates="messages")

@@ -100,6 +100,11 @@ def home(hostname: Hostname):
     ).add_text(text="If you want to chat, you can contact me on Discord @ dax3095.")
 
     gemtext.add_heading(
+        level=HeadingLevel.SUB_HEADING,
+        text="🛏️ Your cabin - Stuff related to your identity",
+    ).add_link(url="settings", label="⚙️ Settings")
+
+    gemtext.add_heading(
         level=HeadingLevel.SUB_HEADING, text="☄️ Transporter room - Capsules that I like"
     ).add_link(url="gemini://gemini.rahuljuliato.com").add_link(url="gemini://sh0.xyz")
 
