@@ -9,8 +9,8 @@ from gemini_serpens.response import (
 )
 
 from gemini_capsule.database.database import db_session
-from gemini_capsule.database.utils import get_user
-from gemini_capsule.endpoints.chat.utils import ChatStyle, _set_chat_style
+from gemini_capsule.database.utils import get_or_create_user
+from gemini_capsule.endpoints.chat.utils import ChatStyle, set_chat_style
 from gemini_capsule.endpoints.settings.utils import _set_name
 
 router = Router()
@@ -29,7 +29,9 @@ def settings(
     gemtext.add_heading(level=HeadingLevel.SUB_HEADING, text="General")
 
     with db_session() as session:
-        user = get_user(session, client_tls_certificate)
+        user = get_or_create_user(
+            session=session, user_id=client_tls_certificate.fingerprint
+        )
         gemtext.add_link(
             url="settings/set-name",
             label="Set username"
@@ -73,20 +75,20 @@ def set_name(
     client_tls_certificate: ClientTLSCertificate,
     username: Annotated[UserInput, r"Choose a username ([a-zA-Z\d]{2-32})"],
 ):
-    _set_name(client_tls_certificate, username)
+    _set_name(user_id=client_tls_certificate.fingerprint, username=username.data)
 
     return RedirectionResponse("../settings")
 
 
 @router.add("set-chat-style")
-def set_chat_style(
+def set_chat_style_from_settings(
     client_tls_certificate: ClientTLSCertificate,
     style: Annotated[
         UserInput,
         f"Chose your chat rendering style: [{ChatStyle.PREFORMATTED}/{ChatStyle.TEXT}/{ChatStyle.QUOTE}/{ChatStyle.LIST}]",
     ],
 ):
-    _set_chat_style(client_tls_certificate, style)
+    set_chat_style(user_id=client_tls_certificate.fingerprint, style=style.data)
 
     return RedirectionResponse("../settings")
 

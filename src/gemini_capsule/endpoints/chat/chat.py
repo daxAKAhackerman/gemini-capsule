@@ -15,8 +15,8 @@ from gemini_serpens.response import (
 
 from gemini_capsule.database.database import db_session
 from gemini_capsule.database.models import ChatLog
-from gemini_capsule.database.utils import get_user
-from gemini_capsule.endpoints.chat.utils import ChatStyle, _set_chat_style
+from gemini_capsule.database.utils import get_or_create_user
+from gemini_capsule.endpoints.chat.utils import ChatStyle, set_chat_style
 from gemini_capsule.endpoints.settings.utils import _set_name
 from gemini_capsule.utils import ENGLISH_GEMINI_MIMETYPE
 
@@ -34,7 +34,9 @@ def chat(
     body.add_heading(level=HeadingLevel.HEADING, text="dax's Retreat - Chat Room")
 
     with db_session() as session:
-        user = get_user(session=session, client_tls_certificate=client_tls_certificate)
+        user = get_or_create_user(
+            session=session, user_id=client_tls_certificate.fingerprint
+        )
 
         if user.name is None:
             body.add_quote(
@@ -162,20 +164,20 @@ def set_name(
     client_tls_certificate: ClientTLSCertificate,
     username: Annotated[UserInput, r"Choose a username ([a-zA-Z\d]{2-32})"],
 ):
-    _set_name(client_tls_certificate, username)
+    _set_name(user_id=client_tls_certificate.fingerprint, username=username.data)
 
     return RedirectionResponse("../chat")
 
 
 @router.add("set-chat-style")
-def set_chat_style(
+def set_chat_style_from_chat(
     client_tls_certificate: ClientTLSCertificate,
     style: Annotated[
         UserInput,
         f"Chose your chat rendering style: [{ChatStyle.PREFORMATTED}/{ChatStyle.TEXT}/{ChatStyle.QUOTE}/{ChatStyle.LIST}]",
     ],
 ):
-    _set_chat_style(client_tls_certificate, style)
+    set_chat_style(user_id=client_tls_certificate.fingerprint, style=style.data)
 
     return RedirectionResponse("../chat")
 
@@ -183,7 +185,9 @@ def set_chat_style(
 @router.add("send")
 def send(client_tls_certificate: ClientTLSCertificate, message: UserInput):
     with db_session() as session:
-        user = get_user(session=session, client_tls_certificate=client_tls_certificate)
+        user = get_or_create_user(
+            session=session, user_id=client_tls_certificate.fingerprint
+        )
 
         if re.search("```", message.data):
             return PermanentFailureResponse(

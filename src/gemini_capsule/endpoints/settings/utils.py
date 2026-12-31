@@ -1,4 +1,3 @@
-from gemini_serpens.request import ClientTLSCertificate, UserInput
 from gemini_serpens.response import (
     GeminiException,
     PermanentFailureStatusCode,
@@ -6,30 +5,26 @@ from gemini_serpens.response import (
 
 from gemini_capsule.database.database import db_session
 from gemini_capsule.database.models import User
-from gemini_capsule.database.utils import get_user
+from gemini_capsule.database.utils import get_or_create_user
 
 
 def _set_name(
-    client_tls_certificate: ClientTLSCertificate,
-    username: UserInput,
+    user_id: str,
+    username: str,
 ):
     with db_session() as session:
-        user = get_user(session=session, client_tls_certificate=client_tls_certificate)
+        user = get_or_create_user(session=session, user_id=user_id)
 
-        if session.query(User).filter_by(name=username.data).one_or_none() is not None:
+        if session.query(User).filter_by(name=username).one_or_none() is not None:
             raise GeminiException(
                 error_msg="Username is already taken",
             )
 
-        if (
-            not username.data.isalnum()
-            or len(username.data) > 32
-            or len(username.data) < 2
-        ):
+        if not username.isalnum() or len(username) > 32 or len(username) < 2:
             raise GeminiException(
                 code=PermanentFailureStatusCode.BAD_REQUEST,
                 error_msg="Username must be only letters and numbers and between 2 and 32 characters",
             )
 
-        user.name = username.data
+        user.name = username
         session.commit()
