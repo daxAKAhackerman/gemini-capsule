@@ -17,7 +17,7 @@ from gemini_capsule.endpoints.chat.utils import (
     set_chat_order,
     set_chat_style,
 )
-from gemini_capsule.endpoints.settings.utils import SET_NAME_PROMPT, set_name
+from gemini_capsule.endpoints.settings.utils import set_name
 
 router = Router()
 
@@ -68,15 +68,15 @@ def settings(
                 label="Set chat style: list",
             )
 
-        if user.chat_room_order == ChatOrder.ASC:
-            gemtext.add_link(
-                url=f"settings/set-chat-ordering?{ChatOrder.DESC}",
-                label="Set chat ordering: descending",
-            )
-        else:
+        if user.chat_room_order == ChatOrder.DESC:
             gemtext.add_link(
                 url=f"settings/set-chat-ordering?{ChatOrder.ASC}",
                 label="Set chat ordering: ascending",
+            )
+        else:
+            gemtext.add_link(
+                url=f"settings/set-chat-ordering?{ChatOrder.DESC}",
+                label="Set chat ordering: descending",
             )
 
     gemtext.add_heading(level=HeadingLevel.SUB_HEADING, text="☠️ Danger zone")
@@ -94,7 +94,7 @@ def set_name_from_settings(
 ):
     set_name(user_id=client_tls_certificate.fingerprint, username=username.data)
 
-    return RedirectionResponse("../settings")
+    return RedirectionResponse("/settings")
 
 
 @router.add("set-chat-style")
@@ -104,7 +104,7 @@ def set_chat_style_from_settings(
 ):
     set_chat_style(user_id=client_tls_certificate.fingerprint, style=style.data)
 
-    return RedirectionResponse("../settings")
+    return RedirectionResponse("/settings")
 
 
 @router.add("set-chat-ordering")
@@ -117,19 +117,21 @@ def set_chat_ordering_from_settings(
 ):
     set_chat_order(user_id=client_tls_certificate.fingerprint, order=order.data)
 
-    return RedirectionResponse("../settings")
+    return RedirectionResponse("/settings")
 
 
 @router.add("delete-data")
 def delete_data(
     client_tls_certificate: ClientTLSCertificate,
-    confirmation: Annotated[UserInput, SET_NAME_PROMPT],
+    confirmation: Annotated[
+        UserInput, "Are you sure you want to delete all your data? [y/N]"
+    ],
 ):
     if confirmation.data.lower() == "y":
         WorkerManager().dispatch(
             "delete_data", kwargs={"user_id": client_tls_certificate.fingerprint}
         )
 
-        return RedirectionResponse("../../")
+        return RedirectionResponse("/")
 
-    return RedirectionResponse("../settings")
+    return RedirectionResponse("/settings")
