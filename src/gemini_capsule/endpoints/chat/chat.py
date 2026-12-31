@@ -61,7 +61,7 @@ def chat(
         logs = session.query(ChatLog).order_by(ChatLog.sent_at.desc()).limit(100).all()
         formatted_logs: list[str] = []
 
-        for log in reversed(logs) if user.chat_room_order == ChatOrder.ASC else logs:
+        for log in logs if user.chat_room_order == ChatOrder.DESC else reversed(logs):
             sender_name = log.sender.name if log.sender else "[deleted user]"
             formatted_logs.append(
                 f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{sender_name}> {log.log}"
@@ -137,15 +137,15 @@ def chat(
                 url=f"chat/set-chat-style?{ChatStyle.LIST}",
                 label="Set chat style: list",
             )
-        if user.chat_room_order == ChatOrder.ASC:
+        if user.chat_room_order == ChatOrder.DESC:
             body.add_link(
-                url=f"chat/set-chat-ordering?{ChatOrder.DESC}",
-                label="Set chat ordering: descending",
+                url=f"chat/set-chat-ordering?{ChatOrder.ASC}",
+                label="Set chat ordering: oldest to newest",
             )
         else:
             body.add_link(
-                url=f"chat/set-chat-ordering?{ChatOrder.ASC}",
-                label="Set chat ordering: ascending",
+                url=f"chat/set-chat-ordering?{ChatOrder.DESC}",
+                label="Set chat ordering: newest to oldest",
             )
 
         body.add_heading(level=HeadingLevel.SUB_HEADING, text="Menu")
@@ -182,7 +182,7 @@ def set_name_from_chat(
 ):
     set_name(user_id=client_tls_certificate.fingerprint, username=username.data)
 
-    return RedirectionResponse("../chat")
+    return RedirectionResponse("/chat")
 
 
 @router.add("set-chat-style")
@@ -192,7 +192,7 @@ def set_chat_style_from_chat(
 ):
     set_chat_style(user_id=client_tls_certificate.fingerprint, style=style.data)
 
-    return RedirectionResponse("../chat")
+    return RedirectionResponse("/chat")
 
 
 @router.add("set-chat-ordering")
@@ -205,7 +205,7 @@ def set_chat_ordering_from_chat(
 ):
     set_chat_order(user_id=client_tls_certificate.fingerprint, order=order.data)
 
-    return RedirectionResponse("../chat")
+    return RedirectionResponse("/chat")
 
 
 @router.add("send")
@@ -229,4 +229,4 @@ def send(client_tls_certificate: ClientTLSCertificate, message: UserInput):
         session.add(log)
         session.commit()
 
-    return RedirectionResponse("../chat")
+    return RedirectionResponse("/chat")
