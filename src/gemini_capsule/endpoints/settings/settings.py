@@ -12,7 +12,9 @@ from gemini_capsule.database.database import db_session
 from gemini_capsule.database.utils import get_or_create_user
 from gemini_capsule.endpoints.chat.utils import (
     SET_CHAT_STYLE_PROMPT,
+    ChatOrder,
     ChatStyle,
+    set_chat_order,
     set_chat_style,
 )
 from gemini_capsule.endpoints.settings.utils import SET_NAME_PROMPT, set_name
@@ -66,6 +68,17 @@ def settings(
                 label="Set chat style: list",
             )
 
+        if user.chat_room_order == ChatOrder.ASC:
+            gemtext.add_link(
+                url=f"settings/set-chat-ordering?{ChatOrder.DESC}",
+                label="Set chat ordering: descending",
+            )
+        else:
+            gemtext.add_link(
+                url=f"settings/set-chat-ordering?{ChatOrder.ASC}",
+                label="Set chat ordering: ascending",
+            )
+
     gemtext.add_heading(level=HeadingLevel.SUB_HEADING, text="☠️ Danger zone")
     gemtext.add_link(
         url="settings/delete-data", label="⚠️ Delete all my data (cannot be undone)"
@@ -90,6 +103,19 @@ def set_chat_style_from_settings(
     style: Annotated[UserInput, SET_CHAT_STYLE_PROMPT],
 ):
     set_chat_style(user_id=client_tls_certificate.fingerprint, style=style.data)
+
+    return RedirectionResponse("../settings")
+
+
+@router.add("set-chat-ordering")
+def set_chat_ordering_from_settings(
+    client_tls_certificate: ClientTLSCertificate,
+    order: Annotated[
+        UserInput,
+        f"Choose the ordering of the chat log: [{ChatOrder.ASC}/{ChatOrder.DESC}]",
+    ],
+):
+    set_chat_order(user_id=client_tls_certificate.fingerprint, order=order.data)
 
     return RedirectionResponse("../settings")
 

@@ -106,7 +106,9 @@ def home(hostname: Hostname):
 
     gemtext.add_heading(
         level=HeadingLevel.SUB_HEADING, text="☄️ Transporter room - Capsules that I like"
-    ).add_link(url="gemini://gemini.rahuljuliato.com").add_link(url="gemini://sh0.xyz")
+    ).add_link(url="gemini://gemini.rahuljuliato.com").add_link(
+        url="gemini://sh0.xyz"
+    ).add_link(url="gemini://gemini.miarecki.eu")
 
     gemtext.add_heading(
         level=HeadingLevel.SUB_SUBHEADING,
