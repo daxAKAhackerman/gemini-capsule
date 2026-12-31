@@ -8,7 +8,7 @@ from gemini_capsule.database.models import User
 from gemini_capsule.database.utils import get_or_create_user
 
 
-def _set_name(
+def set_name(
     user_id: str,
     username: str,
 ):

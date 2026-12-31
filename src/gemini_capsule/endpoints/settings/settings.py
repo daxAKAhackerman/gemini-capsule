@@ -11,7 +11,7 @@ from gemini_serpens.response import (
 from gemini_capsule.database.database import db_session
 from gemini_capsule.database.utils import get_or_create_user
 from gemini_capsule.endpoints.chat.utils import ChatStyle, set_chat_style
-from gemini_capsule.endpoints.settings.utils import _set_name
+from gemini_capsule.endpoints.settings.utils import set_name
 
 router = Router()
 
@@ -71,11 +71,11 @@ def settings(
 
 
 @router.add("set-name")
-def set_name(
+def set_name_from_settings(
     client_tls_certificate: ClientTLSCertificate,
     username: Annotated[UserInput, r"Choose a username ([a-zA-Z\d]{2-32})"],
 ):
-    _set_name(user_id=client_tls_certificate.fingerprint, username=username.data)
+    set_name(user_id=client_tls_certificate.fingerprint, username=username.data)
 
     return RedirectionResponse("../settings")
 
