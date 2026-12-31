@@ -16,6 +16,11 @@ class ChatStyle(StrEnum):
     LIST = auto()
 
 
+class ChatOrder(StrEnum):
+    ASC = auto()
+    DESC = auto()
+
+
 SET_CHAT_STYLE_PROMPT = f"Choose your chat rendering style: [{ChatStyle.PREFORMATTED}/{ChatStyle.TEXT}/{ChatStyle.QUOTE}/{ChatStyle.LIST}]"
 
 
@@ -29,4 +34,17 @@ def set_chat_style(user_id: str, style: str) -> None:
     with db_session() as session:
         user = get_or_create_user(session=session, user_id=user_id)
         user.chat_room_style = style
+        session.commit()
+
+
+def set_chat_order(user_id: str, order: str) -> None:
+    if order not in ChatOrder:
+        raise GeminiException(
+            code=PermanentFailureStatusCode.BAD_REQUEST,
+            error_msg=f"'{order}' is not a valid order",
+        )
+
+    with db_session() as session:
+        user = get_or_create_user(session=session, user_id=user_id)
+        user.chat_room_order = order
         session.commit()

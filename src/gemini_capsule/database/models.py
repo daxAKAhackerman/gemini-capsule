@@ -11,6 +11,7 @@ class User(Base):
     id: Mapped[str] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=True, unique=True)
     chat_room_style: Mapped[str] = mapped_column(nullable=True)
+    chat_room_order: Mapped[str] = mapped_column(nullable=True)
 
     messages: Mapped[list[ChatLog]] = relationship(back_populates="sender")
 

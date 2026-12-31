@@ -18,7 +18,9 @@ from gemini_capsule.database.models import ChatLog
 from gemini_capsule.database.utils import get_or_create_user
 from gemini_capsule.endpoints.chat.utils import (
     SET_CHAT_STYLE_PROMPT,
+    ChatOrder,
     ChatStyle,
+    set_chat_order,
     set_chat_style,
 )
 from gemini_capsule.endpoints.settings.utils import SET_NAME_PROMPT, set_name
@@ -52,14 +54,14 @@ def chat(
             text="Don't be shy! Even if nobody is in the chat room at this very moment, somebody will eventually stumble upon your message and reply!"
         )
 
-        body.add_link(url="chat", label="🗘 Refresh")
         if user.name is not None:
             body.add_link(url="chat/send", label="✉️ Send message")
+        body.add_link(url="chat", label="🗘 Refresh")
 
         logs = session.query(ChatLog).order_by(ChatLog.sent_at.desc()).limit(100).all()
         formatted_logs: list[str] = []
 
-        for log in reversed(logs):
+        for log in reversed(logs) if user.chat_room_order == ChatOrder.ASC else logs:
             sender_name = log.sender.name if log.sender else "[deleted user]"
             formatted_logs.append(
                 f"[{datetime.fromtimestamp(log.sent_at, UTC).strftime('%Y-%m-%d %H:%M:%S')}Z] <{sender_name}> {log.log}"
@@ -135,6 +137,16 @@ def chat(
                 url=f"chat/set-chat-style?{ChatStyle.LIST}",
                 label="Set chat style: list",
             )
+        if user.chat_room_order == ChatOrder.ASC:
+            body.add_link(
+                url=f"chat/set-chat-ordering?{ChatOrder.DESC}",
+                label="Set chat ordering: descending",
+            )
+        else:
+            body.add_link(
+                url=f"chat/set-chat-ordering?{ChatOrder.ASC}",
+                label="Set chat ordering: ascending",
+            )
 
         body.add_heading(level=HeadingLevel.SUB_HEADING, text="Menu")
         body.add_link(
@@ -179,6 +191,19 @@ def set_chat_style_from_chat(
     style: Annotated[UserInput, SET_CHAT_STYLE_PROMPT],
 ):
     set_chat_style(user_id=client_tls_certificate.fingerprint, style=style.data)
+
+    return RedirectionResponse("../chat")
+
+
+@router.add("set-chat-ordering")
+def set_chat_ordering_from_chat(
+    client_tls_certificate: ClientTLSCertificate,
+    order: Annotated[
+        UserInput,
+        f"Choose the ordering of the chat log: [{ChatOrder.ASC}/{ChatOrder.DESC}]",
+    ],
+):
+    set_chat_order(user_id=client_tls_certificate.fingerprint, order=order.data)
 
     return RedirectionResponse("../chat")
 
