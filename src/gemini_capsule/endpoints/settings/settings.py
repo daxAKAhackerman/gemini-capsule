@@ -10,8 +10,12 @@ from gemini_serpens.response import (
 
 from gemini_capsule.database.database import db_session
 from gemini_capsule.database.utils import get_or_create_user
-from gemini_capsule.endpoints.chat.utils import ChatStyle, set_chat_style
-from gemini_capsule.endpoints.settings.utils import set_name
+from gemini_capsule.endpoints.chat.utils import (
+    SET_CHAT_STYLE_PROMPT,
+    ChatStyle,
+    set_chat_style,
+)
+from gemini_capsule.endpoints.settings.utils import SET_NAME_PROMPT, set_name
 
 router = Router()
 
@@ -83,10 +87,7 @@ def set_name_from_settings(
 @router.add("set-chat-style")
 def set_chat_style_from_settings(
     client_tls_certificate: ClientTLSCertificate,
-    style: Annotated[
-        UserInput,
-        f"Chose your chat rendering style: [{ChatStyle.PREFORMATTED}/{ChatStyle.TEXT}/{ChatStyle.QUOTE}/{ChatStyle.LIST}]",
-    ],
+    style: Annotated[UserInput, SET_CHAT_STYLE_PROMPT],
 ):
     set_chat_style(user_id=client_tls_certificate.fingerprint, style=style.data)
 
@@ -96,10 +97,7 @@ def set_chat_style_from_settings(
 @router.add("delete-data")
 def delete_data(
     client_tls_certificate: ClientTLSCertificate,
-    confirmation: Annotated[
-        UserInput,
-        "Are you sure you want to delete all data relating to this user? [y/N]",
-    ],
+    confirmation: Annotated[UserInput, SET_NAME_PROMPT],
 ):
     if confirmation.data.lower() == "y":
         WorkerManager().dispatch(

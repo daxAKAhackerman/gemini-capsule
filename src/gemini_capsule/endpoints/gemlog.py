@@ -6,10 +6,10 @@ from gemini_serpens.response import SuccessResponse
 
 from gemini_capsule.utils import ENGLISH_GEMINI_MIMETYPE
 
-gemlog_router = Router()
+router = Router()
 
 
-@gemlog_router.add("")
+@router.add("")
 def gemsub():
     entries = [
         GemsubEntry(
@@ -59,4 +59,4 @@ def gemsub():
     )
 
 
-gemlog_router.add_static("", "src/gemini_capsule/static/gemlog")
+router.add_static("", "src/gemini_capsule/static/gemlog")

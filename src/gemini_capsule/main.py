@@ -3,8 +3,8 @@ import logging
 from gemini_serpens import SerpensServer
 
 from gemini_capsule.endpoints.chat.chat import router as chat_router
-from gemini_capsule.endpoints.gemlog import gemlog_router
-from gemini_capsule.endpoints.root import root_router
+from gemini_capsule.endpoints.gemlog import router as gemlog_router
+from gemini_capsule.endpoints.root import router as root_router
 from gemini_capsule.endpoints.settings.settings import router as settings_router
 from gemini_capsule.tasks import task_registry
 

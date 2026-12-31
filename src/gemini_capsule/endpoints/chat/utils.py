@@ -16,7 +16,10 @@ class ChatStyle(StrEnum):
     LIST = auto()
 
 
-def set_chat_style(user_id: str, style: str):
+SET_CHAT_STYLE_PROMPT = f"Choose your chat rendering style: [{ChatStyle.PREFORMATTED}/{ChatStyle.TEXT}/{ChatStyle.QUOTE}/{ChatStyle.LIST}]"
+
+
+def set_chat_style(user_id: str, style: str) -> None:
     if style not in ChatStyle:
         raise GeminiException(
             code=PermanentFailureStatusCode.BAD_REQUEST,

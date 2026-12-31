@@ -5,10 +5,10 @@ from gemini_serpens.response import SuccessResponse
 
 from gemini_capsule.utils import ENGLISH_GEMINI_MIMETYPE
 
-root_router = Router()
+router = Router()
 
 
-@root_router.add("")
+@router.add("")
 def home(hostname: Hostname):
     gemtext = Gemtext()
 
@@ -116,7 +116,7 @@ def home(hostname: Hostname):
     return SuccessResponse(body=gemtext, mimetype=ENGLISH_GEMINI_MIMETYPE)
 
 
-root_router.add_static(
+router.add_static(
     route="whoami",
     path="src/gemini_capsule/static/whoami.gmi",
     mimetype=ENGLISH_GEMINI_MIMETYPE,

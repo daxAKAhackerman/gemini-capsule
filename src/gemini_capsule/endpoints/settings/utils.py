@@ -7,11 +7,13 @@ from gemini_capsule.database.database import db_session
 from gemini_capsule.database.models import User
 from gemini_capsule.database.utils import get_or_create_user
 
+SET_NAME_PROMPT = r"Choose a username ([a-zA-Z\d]{2-32})"
+
 
 def set_name(
     user_id: str,
     username: str,
-):
+) -> None:
     with db_session() as session:
         user = get_or_create_user(session=session, user_id=user_id)
 
