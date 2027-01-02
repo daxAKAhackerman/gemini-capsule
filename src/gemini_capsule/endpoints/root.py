@@ -97,7 +97,13 @@ def home(hostname: Hostname):
     ).add_link(
         url="https://blog.technowiz4rds.com/",
         label="🧙 CTF writeups my team and I wrote back in the days",
-    ).add_text(text="If you want to chat, you can contact me on Discord @ dax3095.")
+    ).add_link(
+        url="https://discordapp.com/users/444700850942902273",
+        label="💬 If you want to chat, you can contact me on Discord @ dax3095",
+    ).add_link(
+        url="mailto:samueldegrace@proton.me",
+        label="📧 Or by email @ samueldegrace AT proton DOT me",
+    )
 
     gemtext.add_heading(
         level=HeadingLevel.SUB_HEADING,
@@ -108,7 +114,9 @@ def home(hostname: Hostname):
         level=HeadingLevel.SUB_HEADING, text="☄️ Transporter room - Capsules that I like"
     ).add_link(url="gemini://gemini.rahuljuliato.com").add_link(
         url="gemini://sh0.xyz"
-    ).add_link(url="gemini://gemini.miarecki.eu")
+    ).add_link(url="gemini://gemini.miarecki.eu").add_link(
+        url="gemini://outpost.fairlygood.net"
+    )
 
     gemtext.add_heading(
         level=HeadingLevel.SUB_SUBHEADING,
